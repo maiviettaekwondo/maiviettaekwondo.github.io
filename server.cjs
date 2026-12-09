@@ -28,7 +28,7 @@ var import_path = __toESM(require("path"), 1);
 var import_vite = require("vite");
 
 // src/lib/sheetParsers.ts
-var DEFAULT_GOOGLE_SHEET_API_URL = "https://script.google.com/macros/s/AKfycbywQqlISNB4JtheO_1b7a94JXeeeXWzXN-hkPBL-41zuRBeuMpncasr21qfKIfQM3BpqQ/exec";
+var DEFAULT_GOOGLE_SHEET_API_URL = "https://script.google.com/macros/s/AKfycbx-Z8zm02z4XkB8YY9mDhKZLjCwaKKokKU2Dt2qJCgSgUuFeWJkpaUXzQ0CFuTbTuT9Mg/exec";
 function getCellByIndexCol(row, indexCol, fallback = "") {
   if (!row) return fallback;
   if (Array.isArray(row)) {
@@ -765,7 +765,7 @@ var DEFAULT_BRANDING = {
   showCoverOnStartup: true
 };
 var INITIAL_USERS = [];
-var DEFAULT_GOOGLE_SHEET_API_URL2 = "https://script.google.com/macros/s/AKfycbywQqlISNB4JtheO_1b7a94JXeeeXWzXN-hkPBL-41zuRBeuMpncasr21qfKIfQM3BpqQ/exec";
+var DEFAULT_GOOGLE_SHEET_API_URL2 = "https://script.google.com/macros/s/AKfycbx-Z8zm02z4XkB8YY9mDhKZLjCwaKKokKU2Dt2qJCgSgUuFeWJkpaUXzQ0CFuTbTuT9Mg/exec";
 var INITIAL_ADMIN_CONFIG = {
   apiServerUrl: "",
   googleSheetApis: Array.from({ length: 10 }, () => DEFAULT_GOOGLE_SHEET_API_URL2),
@@ -947,8 +947,8 @@ function parseFirebaseAccountsObject(raw) {
     const username = String(item.user || item.username || item.User || "").trim();
     if (!username) continue;
     const role = parseUserRole(String(item.role || item.Role || "user"));
-    const plainPassword = String(item.password || item.Password || "").trim();
-    const passwordHash = String(item.passwordHash || "").trim() || void 0;
+    const plainPassword = String(item.password ?? item.Password ?? item.matkhau ?? item.pass ?? "").trim();
+    const passwordHash = String(item.passwordHash ?? item.password_hash ?? item.hash ?? "").trim() || void 0;
     list.push({
       user: username,
       password: plainPassword,
@@ -1275,6 +1275,7 @@ async function startServer() {
       if (isSameOrigin || allowedOrigins.has(origin)) {
         res.setHeader("Access-Control-Allow-Origin", origin);
         res.setHeader("Vary", "Origin");
+        res.setHeader("Access-Control-Allow-Credentials", "true");
         res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
         res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
       }
