@@ -767,6 +767,7 @@ var DEFAULT_BRANDING = {
 var INITIAL_USERS = [];
 var DEFAULT_GOOGLE_SHEET_API_URL2 = "https://script.google.com/macros/s/AKfycbxpXtpWU-aA6z5cYtK9C45zk0y754l8v66zIyPoGV2BLA4RFqYsEQD1Cauiflf2xwSt/exec";
 var INITIAL_ADMIN_CONFIG = {
+  apiServerUrl: "",
   googleSheetApis: Array.from({ length: 10 }, () => DEFAULT_GOOGLE_SHEET_API_URL2),
   firebaseApis: [
     "https://manage-multiple-accounts-default-rtdb.firebaseio.com/mai_viet_taekwondo/accounts.json"
@@ -1226,9 +1227,53 @@ function isPublicFirebaseNode(node) {
   const top = clean.split("/")[0];
   return PUBLIC_FIREBASE_NODES.has(top);
 }
+function buildAllowedOrigins() {
+  const origins = /* @__PURE__ */ new Set([
+    "https://maiviettaekwondo.github.io",
+    "https://voduongmaiviet.github.io",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000"
+  ]);
+  const rawEnv = [process.env.ALLOWED_ORIGINS || "", process.env.APP_URL || ""].join(",").split(",");
+  for (const entry of rawEnv) {
+    const clean = entry.trim();
+    if (!clean) continue;
+    try {
+      const u = new URL(clean);
+      if (u.protocol === "https:" || u.hostname === "localhost" || u.hostname === "127.0.0.1") {
+        origins.add(u.origin);
+      }
+    } catch {
+    }
+  }
+  return origins;
+}
 async function startServer() {
   const app = (0, import_express.default)();
   const PORT = 3e3;
+  const allowedOrigins = buildAllowedOrigins();
+  app.use("/api", (req, res, next) => {
+    const origin = req.headers.origin;
+    if (typeof origin === "string" && origin) {
+      const host = req.headers.host;
+      let isSameOrigin = false;
+      try {
+        isSameOrigin = Boolean(host && new URL(origin).host === host);
+      } catch {
+        isSameOrigin = false;
+      }
+      if (isSameOrigin || allowedOrigins.has(origin)) {
+        res.setHeader("Access-Control-Allow-Origin", origin);
+        res.setHeader("Vary", "Origin");
+        res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+        res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+      }
+    }
+    if (req.method === "OPTIONS") {
+      return res.sendStatus(204);
+    }
+    next();
+  });
   app.use(import_express.default.json({ limit: "10mb" }));
   app.use(import_express.default.urlencoded({ extended: true, limit: "10mb" }));
   app.get("/api/health", (_req, res) => {
