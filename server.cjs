@@ -28,7 +28,7 @@ var import_path = __toESM(require("path"), 1);
 var import_vite = require("vite");
 
 // src/lib/sheetParsers.ts
-var DEFAULT_GOOGLE_SHEET_API_URL = "https://script.google.com/macros/s/AKfycbxpXtpWU-aA6z5cYtK9C45zk0y754l8v66zIyPoGV2BLA4RFqYsEQD1Cauiflf2xwSt/exec";
+var DEFAULT_GOOGLE_SHEET_API_URL = "https://script.google.com/macros/s/AKfycbywQqlISNB4JtheO_1b7a94JXeeeXWzXN-hkPBL-41zuRBeuMpncasr21qfKIfQM3BpqQ/exec";
 function getCellByIndexCol(row, indexCol, fallback = "") {
   if (!row) return fallback;
   if (Array.isArray(row)) {
@@ -765,7 +765,7 @@ var DEFAULT_BRANDING = {
   showCoverOnStartup: true
 };
 var INITIAL_USERS = [];
-var DEFAULT_GOOGLE_SHEET_API_URL2 = "https://script.google.com/macros/s/AKfycbxpXtpWU-aA6z5cYtK9C45zk0y754l8v66zIyPoGV2BLA4RFqYsEQD1Cauiflf2xwSt/exec";
+var DEFAULT_GOOGLE_SHEET_API_URL2 = "https://script.google.com/macros/s/AKfycbywQqlISNB4JtheO_1b7a94JXeeeXWzXN-hkPBL-41zuRBeuMpncasr21qfKIfQM3BpqQ/exec";
 var INITIAL_ADMIN_CONFIG = {
   apiServerUrl: "",
   googleSheetApis: Array.from({ length: 10 }, () => DEFAULT_GOOGLE_SHEET_API_URL2),
@@ -1005,6 +1005,16 @@ async function loadAuthoritativeUsers(options) {
   for (const fb of fbUsers) {
     const key = fb.user.trim().toLowerCase();
     const base = map.get(key);
+    if (base && (base.role === "user" || base.role === "admin3")) {
+      map.set(key, {
+        ...base,
+        avatar: fb.avatar || base.avatar
+      });
+      continue;
+    }
+    if (!base && (fb.role === "user" || fb.role === "admin3")) {
+      continue;
+    }
     map.set(key, {
       ...base || {},
       ...fb,
