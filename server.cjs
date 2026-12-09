@@ -28,7 +28,7 @@ var import_path = __toESM(require("path"), 1);
 var import_vite = require("vite");
 
 // src/lib/sheetParsers.ts
-var DEFAULT_GOOGLE_SHEET_API_URL = "https://script.google.com/macros/s/AKfycbx-Z8zm02z4XkB8YY9mDhKZLjCwaKKokKU2Dt2qJCgSgUuFeWJkpaUXzQ0CFuTbTuT9Mg/exec";
+var DEFAULT_GOOGLE_SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzy4Y4DZDR9NQ__Qo1bWgXQZHvCmVHc9nOTXMy0HmtPq6VC8Bd__JkKXRNJlnimMdbQqw/exec";
 function getCellByIndexCol(row, indexCol, fallback = "") {
   if (!row) return fallback;
   if (Array.isArray(row)) {
