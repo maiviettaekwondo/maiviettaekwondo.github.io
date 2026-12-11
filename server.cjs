@@ -28,7 +28,7 @@ var import_path = __toESM(require("path"), 1);
 var import_vite = require("vite");
 
 // src/lib/sheetParsers.ts
-var DEFAULT_GOOGLE_SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzy4Y4DZDR9NQ__Qo1bWgXQZHvCmVHc9nOTXMy0HmtPq6VC8Bd__JkKXRNJlnimMdbQqw/exec";
+var DEFAULT_GOOGLE_SHEET_API_URL = "https://script.google.com/macros/s/AKfycby6n2XMR-M7VfvNzUl5T50RD3VVNPcGbDVk55kcPqARVg1Fui0rDkWhP43lGe_pDgaFZA/exec";
 function getCellByIndexCol(row, indexCol, fallback = "") {
   if (!row) return fallback;
   if (Array.isArray(row)) {
@@ -115,92 +115,6 @@ function cleanFormattedDate(val) {
     }
   }
   return str;
-}
-function parseRawDataToUsers(rawData) {
-  let rows = [];
-  if (!rawData) return [];
-  if (Array.isArray(rawData)) {
-    rows = rawData;
-  } else if (typeof rawData === "object") {
-    if (Array.isArray(rawData.data)) {
-      rows = rawData.data;
-    } else if (Array.isArray(rawData.users)) {
-      rows = rawData.users;
-    } else if (Array.isArray(rawData.rows)) {
-      rows = rawData.rows;
-    } else if (rawData.documents && Array.isArray(rawData.documents)) {
-      return rawData.documents.map((doc) => {
-        const fields = doc.fields || {};
-        const user = fields.user?.stringValue || fields.User?.stringValue || "";
-        const password = fields.password?.stringValue || fields.Password?.stringValue || "";
-        const fullname = fields.fullname?.stringValue || fields.Fullname?.stringValue || "";
-        const dateBirth = fields.dateBirth?.stringValue || fields.Date?.stringValue || "";
-        const roleStr = fields.role?.stringValue || fields.Role?.stringValue || "user";
-        const unit = fields.unit?.stringValue || fields["C\u01A0 S\u1EDE"]?.stringValue || fields.coSo?.stringValue || "";
-        return {
-          user,
-          password,
-          fullname: fullname || user,
-          dateBirth,
-          role: parseUserRole(roleStr),
-          unit
-        };
-      }).filter((u) => u.user && u.password);
-    }
-  } else if (typeof rawData === "string") {
-    try {
-      const parsed = JSON.parse(rawData);
-      return parseRawDataToUsers(parsed);
-    } catch {
-      rows = parseCSVToRows(rawData);
-    }
-  }
-  const users = [];
-  for (let idx = 0; idx < rows.length; idx++) {
-    const r = rows[idx];
-    if (!r) continue;
-    let user = "";
-    let password = "";
-    let fullname = "";
-    let dateBirth = "";
-    let roleStr = "";
-    let unit = "";
-    if (Array.isArray(r)) {
-      const col0 = String(r[0] || "").trim().toLowerCase();
-      if (col0 === "user" || col0 === "t\xEAn \u0111\u0103ng nh\u1EADp" || col0 === "m\xE3 hv" || col0 === "m\xE3 h\u1ECDc vi\xEAn") {
-        continue;
-      }
-      user = String(r[0] || "").trim();
-      password = String(r[1] || "").trim();
-      fullname = String(r[2] || "").trim();
-      dateBirth = String(r[3] || "").trim();
-      roleStr = String(r[4] || "").trim();
-      unit = String(r[5] || "").trim();
-    } else if (typeof r === "object") {
-      user = String(r.user || r.User || r.username || r.colA || r[0] || "").trim();
-      password = String(r.password || r.Password || r.pass || r.colB || r[1] || "").trim();
-      fullname = String(r.fullname || r.Fullname || r.name || r.colC || r[2] || "").trim();
-      dateBirth = String(r.dateBirth || r.date || r.Date || r.colD || r[3] || "").trim();
-      roleStr = String(r.role || r.Role || r.colE || r[4] || "").trim();
-      unit = String(r.unit || r["C\u01A0 S\u1EDE"] || r.coSo || r.CoSo || r.colF || r[5] || "").trim();
-      if (user.toLowerCase() === "user" || user.toLowerCase() === "t\xEAn \u0111\u0103ng nh\u1EADp") {
-        continue;
-      }
-    }
-    if (user && password) {
-      const role = parseUserRole(roleStr);
-      users.push({
-        user,
-        password,
-        fullname: fullname || user,
-        dateBirth,
-        role,
-        rawRole: roleStr || void 0,
-        unit: unit || (role === "admin" ? "To\xE0n h\u1EC7 th\u1ED1ng" : "")
-      });
-    }
-  }
-  return users;
 }
 function parseRawDataToLichHoc(rawData) {
   let rows = [];
@@ -743,17 +657,19 @@ function isUnitMatch(adminUnitStr, targetUnitStr) {
 // server.ts
 var DEFAULT_RTDB_URL = "https://manage-multiple-accounts-default-rtdb.firebaseio.com/mai_viet_taekwondo";
 var DEFAULT_RTDB_NODE = "accounts";
+var DEFAULT_MEMBER_RTDB_URL = "https://dulieuanhkhac-default-rtdb.firebaseio.com";
+var DEFAULT_MEMBER_RTDB_NODE = "avatars";
 var SERVER_GOOGLE_SHEET_URL = (process.env.MVT_GOOGLE_SHEET_URL || DEFAULT_GOOGLE_SHEET_API_URL).trim();
 var SERVER_RTDB_URL = (process.env.MVT_FIREBASE_RTDB_URL || DEFAULT_RTDB_URL).trim();
 var SERVER_RTDB_NODE = process.env.MVT_FIREBASE_RTDB_NODE !== void 0 ? process.env.MVT_FIREBASE_RTDB_NODE : DEFAULT_RTDB_NODE;
+var SERVER_MEMBER_RTDB_URL = (process.env.MVT_MEMBER_FIREBASE_RTDB_URL || DEFAULT_MEMBER_RTDB_URL).trim();
+var SERVER_MEMBER_RTDB_NODE = (process.env.MVT_MEMBER_FIREBASE_RTDB_NODE || DEFAULT_MEMBER_RTDB_NODE).trim();
 var SERVER_FIREBASE_AUTH_TOKEN = (process.env.MVT_FIREBASE_AUTH_TOKEN || "").trim();
-var SERVER_GAS_KEY = (process.env.MVT_GAS_SERVER_KEY || "").trim();
 var AUTH_SECRET = process.env.MVT_AUTH_SECRET || import_crypto.default.randomBytes(32).toString("hex");
 var TOKEN_TTL_MS = 12 * 60 * 60 * 1e3;
 var OUTBOUND_FETCH_TIMEOUT_MS = 12e3;
 var revokedTokens = /* @__PURE__ */ new Map();
 var userTokenVersions = /* @__PURE__ */ new Map();
-var userGasTokens = /* @__PURE__ */ new Map();
 var serverAccountOverrides = /* @__PURE__ */ new Map();
 var serverSheetOverlays = /* @__PURE__ */ new Map();
 async function fetchWithTimeout(url, init = {}, timeoutMs = OUTBOUND_FETCH_TIMEOUT_MS) {
@@ -768,27 +684,6 @@ function revokeToken(token, expMs) {
     const now = Date.now();
     for (const [tok, exp] of revokedTokens.entries()) {
       if (now > exp) revokedTokens.delete(tok);
-    }
-  }
-}
-function getUserGasToken(username) {
-  const key = username.trim().toLowerCase();
-  const entry = userGasTokens.get(key);
-  if (!entry) return "";
-  if (Date.now() > entry.exp) {
-    userGasTokens.delete(key);
-    return "";
-  }
-  return entry.token;
-}
-function setUserGasToken(username, gasToken) {
-  if (!username || !gasToken) return;
-  const key = username.trim().toLowerCase();
-  userGasTokens.set(key, { token: gasToken, exp: Date.now() + TOKEN_TTL_MS });
-  if (userGasTokens.size > 500) {
-    const now = Date.now();
-    for (const [k, v] of userGasTokens.entries()) {
-      if (now > v.exp) userGasTokens.delete(k);
     }
   }
 }
@@ -827,7 +722,6 @@ function bumpTokenVersion(username) {
   const key = username.trim().toLowerCase();
   const next = getTokenVersion(key) + 1;
   userTokenVersions.set(key, next);
-  userGasTokens.delete(key);
   return next;
 }
 function signAuthToken(user) {
@@ -965,6 +859,19 @@ function normalizeFirebaseRtdbEndpoint(rawUrl, node, auth) {
   }
   return jsonUrl;
 }
+var TRUSTED_FIREBASE_RTDB_HOSTS = /* @__PURE__ */ new Set([
+  "manage-multiple-accounts-default-rtdb.firebaseio.com",
+  "dulieuanhkhac-default-rtdb.firebaseio.com"
+]);
+function isTrustedFirebaseHost(rawUrl) {
+  try {
+    const clean = rawUrl.trim().replace(/\.json(\?.*)?$/i, "").replace(/\/+$/, "");
+    const parsed = new URL(clean);
+    return parsed.protocol === "https:" && TRUSTED_FIREBASE_RTDB_HOSTS.has(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
 function parseFirebaseAccountsObject(raw) {
   if (!raw || typeof raw !== "object") return [];
   const entries = Array.isArray(raw) ? raw.map((val, idx) => [String(idx), val]) : Object.entries(raw);
@@ -972,11 +879,14 @@ function parseFirebaseAccountsObject(raw) {
   for (const [key, item] of entries) {
     if (!item || typeof item !== "object") continue;
     if (item.active === false) continue;
-    const username = String(item.user || item.username || item.User || "").trim();
-    if (!username) continue;
-    const role = parseUserRole(String(item.role || item.Role || "user"));
+    const username = String(item.user || item.username || item.User || key || "").trim();
     const plainPassword = String(item.password ?? item.Password ?? item.matkhau ?? item.pass ?? "").trim();
     const passwordHash = String(item.passwordHash ?? item.password_hash ?? item.hash ?? "").trim() || void 0;
+    if (!username || !plainPassword && !passwordHash) continue;
+    const rawRoleStr = String(item.role || item.Role || "user").trim();
+    const explicitRawRole = String(item.rawRole || "").trim();
+    const role = parseUserRole(rawRoleStr);
+    const preservedRawRole = explicitRawRole || (rawRoleStr.toLowerCase().includes("\u0111ai") ? rawRoleStr : void 0);
     list.push({
       user: username,
       password: plainPassword,
@@ -985,6 +895,7 @@ function parseFirebaseAccountsObject(raw) {
       fullname: String(item.fullname || item.Fullname || item.name || username).trim(),
       dateBirth: String(item.dateBirth || item.Date || "").trim(),
       role,
+      ...preservedRawRole ? { rawRole: preservedRawRole } : {},
       unit: String(item.unit || item.coSo || item["C\u01A0 S\u1EDE"] || (role === "admin" ? "To\xE0n h\u1EC7 th\u1ED1ng" : "")).trim(),
       avatar: String(item.avatar || "").trim() || void 0,
       updatedAt: item.updatedAt ? String(item.updatedAt) : void 0
@@ -992,58 +903,29 @@ function parseFirebaseAccountsObject(raw) {
   }
   return list;
 }
-async function fetchSheetText(sheetUrl, sheetName, authContext) {
+function extractFirebaseAvatarsMap(raw) {
+  const avatarMap = {};
+  if (!raw || typeof raw !== "object") return avatarMap;
+  const entries = Array.isArray(raw) ? raw.map((val, idx) => [String(idx), val]) : Object.entries(raw);
+  for (const [key, item] of entries) {
+    if (!item || typeof item !== "object") continue;
+    const av = String(item.avatar || "").trim();
+    if (!av) continue;
+    const u = String(item.user || item.username || item.User || key || "").trim().toLowerCase();
+    if (u) avatarMap[u] = av;
+    const cleanKey = key.trim().toLowerCase();
+    if (cleanKey && !avatarMap[cleanKey]) avatarMap[cleanKey] = av;
+  }
+  return avatarMap;
+}
+async function fetchSheetText(sheetUrl, sheetName) {
+  const upperSheet = String(sheetName || "").trim().toUpperCase();
+  if (upperSheet === "DANGNHAP" || upperSheet === "USERS" || upperSheet === "ACCOUNT" || upperSheet === "TAIKHOAN") {
+    throw new Error("B\u1EA3ng t\xE0i kho\u1EA3n DANGNHAP \u0111\xE3 chuy\u1EC3n sang Firebase Realtime Database v\xE0 b\u1ECB kh\xF3a truy c\u1EADp qua Google Sheet.");
+  }
   const base = (sheetUrl && sheetUrl.trim().length > 10 ? sheetUrl.trim() : SERVER_GOOGLE_SHEET_URL).split("?")[0];
   if (!isValidSheetUrl(base)) {
     throw new Error("URL Google Sheet kh\xF4ng h\u1EE3p l\u1EC7.");
-  }
-  if (SERVER_GAS_KEY) {
-    try {
-      const resp = await fetchWithTimeout(base, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "server_sheet_read",
-          serverKey: SERVER_GAS_KEY,
-          sheetName
-        })
-      });
-      if (resp.ok) {
-        const text2 = await resp.text();
-        try {
-          const parsed = JSON.parse(text2);
-          if (parsed && parsed.status === "success" && Array.isArray(parsed.data)) {
-            return text2;
-          }
-        } catch {
-        }
-      }
-    } catch {
-    }
-  }
-  if (authContext?.gasToken && (authContext.role === "admin" || authContext.role === "admin2")) {
-    try {
-      const resp = await fetchWithTimeout(base, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "auth_sheet_read",
-          token: authContext.gasToken,
-          sheetName
-        })
-      });
-      if (resp.ok) {
-        const text2 = await resp.text();
-        try {
-          const parsed = JSON.parse(text2);
-          if (parsed && parsed.status === "success" && Array.isArray(parsed.data)) {
-            return text2;
-          }
-        } catch {
-        }
-      }
-    } catch {
-    }
   }
   const url = `${base}?sheet=${encodeURIComponent(sheetName)}`;
   const response = await fetchWithTimeout(url, {
@@ -1056,78 +938,51 @@ async function fetchSheetText(sheetUrl, sheetName, authContext) {
   const text = await response.text();
   try {
     const parsed = JSON.parse(text);
-    if (parsed && parsed.status === "error" && parsed.httpStatus === 401) {
-      throw new Error(parsed.message || "Google Apps Script t\u1EEB ch\u1ED1i truy c\u1EADp GET ch\u01B0a x\xE1c th\u1EF1c.");
+    if (parsed && parsed.status === "error") {
+      throw new Error(parsed.message || "Google Apps Script b\xE1o l\u1ED7i khi \u0111\u1ECDc sheet.");
     }
   } catch (err) {
-    if (err?.message?.includes("t\u1EEB ch\u1ED1i")) throw err;
+    if (err && !(err instanceof SyntaxError)) throw err;
   }
   return text;
 }
-async function fetchGasFilteredData(sheetUrl, sheetName, gasToken) {
-  if (!gasToken) return null;
-  const base = (sheetUrl && sheetUrl.trim().length > 10 ? sheetUrl.trim() : SERVER_GOOGLE_SHEET_URL).split("?")[0];
-  if (!isValidSheetUrl(base)) return null;
-  try {
-    const response = await fetchWithTimeout(base, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "auth_get_data",
-        token: gasToken,
-        sheetName
-      })
-    });
-    const text = await response.text();
-    const parsed = JSON.parse(text);
-    if (parsed && parsed.status === "success" && Array.isArray(parsed.items)) {
-      return parsed;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-async function loadAuthoritativeUsers(options) {
-  const sheetBaseUrl = SERVER_GOOGLE_SHEET_URL;
-  const rtdbUrl = SERVER_RTDB_URL;
-  const rtdbNode = SERVER_RTDB_NODE;
-  const rtdbAuth = SERVER_FIREBASE_AUTH_TOKEN;
-  const [sheetUsers, fbUsers] = await Promise.all([
-    options?.includeSheetUsers === false ? Promise.resolve([]) : fetchSheetText(sheetBaseUrl, "DANGNHAP", { gasToken: options?.gasToken, role: "admin" }).then((text) => parseRawDataToUsers(text)).catch(() => []),
+async function loadAuthoritativeUsers() {
+  const adminEndpoint = normalizeFirebaseRtdbEndpoint(SERVER_RTDB_URL, SERVER_RTDB_NODE, SERVER_FIREBASE_AUTH_TOKEN);
+  const memberEndpoint = normalizeFirebaseRtdbEndpoint(SERVER_MEMBER_RTDB_URL, SERVER_MEMBER_RTDB_NODE);
+  const [adminUsers, memberRaw] = await Promise.all([
     (async () => {
-      const endpoint = normalizeFirebaseRtdbEndpoint(rtdbUrl, rtdbNode, rtdbAuth);
-      if (!endpoint) return [];
-      const resp = await fetchWithTimeout(endpoint, { method: "GET", headers: { Accept: "application/json" } });
+      if (!adminEndpoint) return [];
+      const resp = await fetchWithTimeout(adminEndpoint, { method: "GET", headers: { Accept: "application/json" } });
       if (!resp.ok) return [];
       const data = await resp.json();
       return parseFirebaseAccountsObject(data);
-    })().catch(() => [])
+    })().catch(() => []),
+    (async () => {
+      if (!memberEndpoint) return null;
+      const resp = await fetchWithTimeout(memberEndpoint, { method: "GET", headers: { Accept: "application/json" } });
+      if (!resp.ok) return null;
+      return await resp.json();
+    })().catch(() => null)
   ]);
+  const avatarMap = extractFirebaseAvatarsMap(memberRaw);
+  const memberUsers = parseFirebaseAccountsObject(memberRaw).filter(
+    (u) => u.role === "user" || u.role === "admin3"
+  );
   const map = /* @__PURE__ */ new Map();
-  for (const u of sheetUsers) {
-    if (u.user) map.set(u.user.trim().toLowerCase(), { ...u });
-  }
-  for (const fb of fbUsers) {
+  for (const fb of adminUsers) {
+    if (fb.role !== "admin" && fb.role !== "admin2") continue;
     const key = fb.user.trim().toLowerCase();
-    const base = map.get(key);
-    if (base && (base.role === "user" || base.role === "admin3")) {
-      map.set(key, {
-        ...base,
-        avatar: fb.avatar || base.avatar
-      });
-      continue;
-    }
-    if (!base && (fb.role === "user" || fb.role === "admin3")) {
-      continue;
-    }
     map.set(key, {
-      ...base || {},
       ...fb,
-      rawRole: fb.rawRole || base?.rawRole,
-      password: fb.password || (!fb.passwordHash ? base?.password : "") || "",
-      passwordHash: fb.passwordHash || base?.passwordHash,
-      avatar: fb.avatar || base?.avatar
+      avatar: avatarMap[key] || fb.avatar
+    });
+  }
+  for (const m of memberUsers) {
+    const key = m.user.trim().toLowerCase();
+    if (map.has(key)) continue;
+    map.set(key, {
+      ...m,
+      avatar: avatarMap[key] || m.avatar
     });
   }
   for (const [key, ov] of serverAccountOverrides.entries()) {
@@ -1139,7 +994,8 @@ async function loadAuthoritativeUsers(options) {
         ...base || {},
         ...ov.account,
         password: ov.account.password || base?.password || "",
-        passwordHash: ov.account.passwordHash || base?.passwordHash
+        passwordHash: ov.account.passwordHash || base?.passwordHash,
+        avatar: ov.account.avatar || avatarMap[key] || base?.avatar
       });
     }
   }
@@ -1316,7 +1172,6 @@ async function postToGoogleSheet(sheetUrl, payload) {
   }
   const bodyPayload = {
     ...payload,
-    ...SERVER_GAS_KEY ? { serverKey: SERVER_GAS_KEY } : {},
     timestamp: (/* @__PURE__ */ new Date()).toISOString()
   };
   const response = await fetchWithTimeout(base, {
@@ -1422,14 +1277,7 @@ async function startServer() {
           message: "Vui l\xF2ng nh\u1EADp \u0111\u1EA7y \u0111\u1EE7 T\xEAn \u0111\u0103ng nh\u1EADp v\xE0 M\u1EADt kh\u1EA9u."
         });
       }
-      const [allUsers, gasAuthResult] = await Promise.all([
-        loadAuthoritativeUsers(),
-        postToGoogleSheet(SERVER_GOOGLE_SHEET_URL, {
-          action: "auth_login",
-          username,
-          password
-        }).catch(() => null)
-      ]);
+      const allUsers = await loadAuthoritativeUsers();
       const candidates = allUsers.filter((u) => u.user.trim().toLowerCase() === username);
       let matched;
       for (const candidate of candidates) {
@@ -1438,20 +1286,11 @@ async function startServer() {
           break;
         }
       }
-      if (!matched && gasAuthResult && gasAuthResult.status === "success" && gasAuthResult.token && gasAuthResult.user) {
-        matched = {
-          ...gasAuthResult.user,
-          password: ""
-        };
-      }
       if (!matched) {
         return res.status(401).json({
           status: "error",
           message: "T\xEAn \u0111\u0103ng nh\u1EADp ho\u1EB7c m\u1EADt kh\u1EA9u kh\xF4ng ch\xEDnh x\xE1c. Vui l\xF2ng ki\u1EC3m tra l\u1EA1i th\xF4ng tin t\xE0i kho\u1EA3n."
         });
-      }
-      if (gasAuthResult && gasAuthResult.status === "success" && gasAuthResult.token) {
-        setUserGasToken(matched.user, String(gasAuthResult.token));
       }
       const token = signAuthToken(matched);
       return res.json({
@@ -1473,7 +1312,6 @@ async function startServer() {
     if (token) {
       const claims = verifyAuthToken(token);
       revokeToken(token, claims?.exp);
-      if (claims?.user) userGasTokens.delete(claims.user.trim().toLowerCase());
     }
     return res.json({ status: "success" });
   });
@@ -1502,44 +1340,9 @@ async function startServer() {
         });
       }
       const key = authUser.user.trim().toLowerCase();
-      const existingGasToken = getUserGasToken(key);
-      const allUsers = await loadAuthoritativeUsers({ gasToken: existingGasToken });
-      let currentAccount = allUsers.find((u) => u.user.trim().toLowerCase() === key);
-      let verifiedLocally = Boolean(currentAccount && verifyPasswordServer(currentAccount, oldPassword));
-      let gasChangedOk = false;
-      let nextGasToken = existingGasToken;
-      if (existingGasToken && (!verifiedLocally || currentAccount?.role === "user" || currentAccount?.role === "admin3")) {
-        try {
-          const gasCp = await postToGoogleSheet(SERVER_GOOGLE_SHEET_URL, {
-            action: "auth_change_password",
-            token: existingGasToken,
-            oldPassword,
-            newPassword
-          });
-          if (gasCp && gasCp.status === "success") {
-            gasChangedOk = true;
-            verifiedLocally = true;
-            if (gasCp.token) nextGasToken = String(gasCp.token);
-            if (!currentAccount) {
-              currentAccount = {
-                user: authUser.user,
-                password: "",
-                fullname: authUser.fullname,
-                dateBirth: "",
-                role: authUser.role,
-                unit: authUser.unit
-              };
-            }
-          } else if (gasCp && gasCp.status === "error" && !verifiedLocally) {
-            return res.status(400).json({
-              status: "error",
-              message: gasCp.message || "M\u1EADt kh\u1EA9u hi\u1EC7n t\u1EA1i kh\xF4ng \u0111\xFAng."
-            });
-          }
-        } catch {
-        }
-      }
-      if (!currentAccount || !verifiedLocally) {
+      const allUsers = await loadAuthoritativeUsers();
+      const currentAccount = allUsers.find((u) => u.user.trim().toLowerCase() === key);
+      if (!currentAccount || !verifyPasswordServer(currentAccount, oldPassword)) {
         return res.status(400).json({
           status: "error",
           message: "M\u1EADt kh\u1EA9u hi\u1EC7n t\u1EA1i kh\xF4ng \u0111\xFAng."
@@ -1554,8 +1357,8 @@ async function startServer() {
       };
       serverAccountOverrides.set(key, { account: updatedAccount });
       let firebaseSynced = false;
+      const fbKey = currentAccount.firebaseKey || key.replace(/[.#$\[\]/]/g, "_");
       if (currentAccount.role === "admin" || currentAccount.role === "admin2") {
-        const fbKey = currentAccount.firebaseKey || key.replace(/[.#$\[\]/]/g, "_");
         const fullNode = SERVER_RTDB_NODE ? `${SERVER_RTDB_NODE}/${fbKey}` : fbKey;
         const endpoint = normalizeFirebaseRtdbEndpoint(SERVER_RTDB_URL, fullNode, SERVER_FIREBASE_AUTH_TOKEN);
         if (endpoint) {
@@ -1566,6 +1369,7 @@ async function startServer() {
               body: JSON.stringify({
                 user: currentAccount.user,
                 username: currentAccount.user,
+                password: null,
                 passwordHash: newHash,
                 fullname: currentAccount.fullname,
                 dateBirth: currentAccount.dateBirth || "",
@@ -1580,38 +1384,43 @@ async function startServer() {
             firebaseSynced = false;
           }
         }
-      }
-      if (!gasChangedOk) {
-        try {
-          if (existingGasToken) {
-            const gasCp = await postToGoogleSheet(SERVER_GOOGLE_SHEET_URL, {
-              action: "auth_change_password",
-              token: existingGasToken,
-              oldPassword,
-              newPassword
+      } else {
+        const memberNode = SERVER_MEMBER_RTDB_NODE ? `${SERVER_MEMBER_RTDB_NODE}/${fbKey}` : fbKey;
+        const endpoint = normalizeFirebaseRtdbEndpoint(SERVER_MEMBER_RTDB_URL, memberNode);
+        if (endpoint) {
+          try {
+            const fbResp = await fetchWithTimeout(endpoint, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                user: currentAccount.user,
+                username: currentAccount.user,
+                password: null,
+                passwordHash: newHash,
+                fullname: currentAccount.fullname,
+                dateBirth: currentAccount.dateBirth || "",
+                role: currentAccount.role,
+                ...currentAccount.rawRole ? { rawRole: currentAccount.rawRole } : {},
+                unit: currentAccount.unit || "",
+                active: true,
+                updatedAt: updatedAccount.updatedAt
+              })
             });
-            if (gasCp?.token) nextGasToken = String(gasCp.token);
-          } else {
-            await postToGoogleSheet(SERVER_GOOGLE_SHEET_URL, {
-              sheetName: "DANGNHAP",
-              action: "update_password",
-              user: currentAccount.user,
-              newPassword
-            });
+            firebaseSynced = fbResp.ok;
+          } catch {
+            firebaseSynced = false;
           }
-        } catch {
         }
       }
       const oldToken = extractBearerToken(req);
       if (oldToken) revokeToken(oldToken, authUser.exp);
       bumpTokenVersion(authUser.user);
-      if (nextGasToken) setUserGasToken(authUser.user, nextGasToken);
       const nextToken = signAuthToken(updatedAccount);
       return res.json({
         status: "success",
         firebaseSynced,
         token: nextToken,
-        message: firebaseSynced ? "\u0110\u1ED5i m\u1EADt kh\u1EA9u th\xE0nh c\xF4ng! \u0110\xE3 l\u01B0u l\xEAn Firebase Realtime Database & H\u1EC7 th\u1ED1ng." : "\u0110\u1ED5i m\u1EADt kh\u1EA9u th\xE0nh c\xF4ng!"
+        message: firebaseSynced ? "\u0110\u1ED5i m\u1EADt kh\u1EA9u th\xE0nh c\xF4ng! \u0110\xE3 l\u01B0u (SHA-256) l\xEAn Firebase Realtime Database." : "\u0110\u1ED5i m\u1EADt kh\u1EA9u th\xE0nh c\xF4ng!"
       });
     } catch (error) {
       console.error("Error in POST /api/auth/change-password:", error);
@@ -1631,19 +1440,6 @@ async function startServer() {
       }
       const authUser = req.authUser;
       const targetSheetUrl = SERVER_GOOGLE_SHEET_URL;
-      const myGasToken = getUserGasToken(authUser.user);
-      if (!SERVER_GAS_KEY && myGasToken) {
-        const gasData = await fetchGasFilteredData(targetSheetUrl, sheetType, myGasToken);
-        if (gasData && gasData.status === "success" && Array.isArray(gasData.items)) {
-          const items = applyOverlay(sheetType, gasData.items);
-          return res.json({
-            status: "success",
-            items,
-            count: items.length,
-            ...Array.isArray(gasData.userProfiles) ? { userProfiles: gasData.userProfiles } : {}
-          });
-        }
-      }
       const isRoleAdmin = authUser.role === "admin";
       const isRoleAdmin2 = authUser.role === "admin2";
       const isRoleUser = !isRoleAdmin && !isRoleAdmin2;
@@ -1652,8 +1448,8 @@ async function startServer() {
       const myUnitLower = (authUser.unit || "").trim().toLowerCase();
       const admin2HasAllUnits = !myUnitLower || myUnitLower === "to\xE0n h\u1EC7 th\u1ED1ng" || myUnitLower === "t\u1EA5t c\u1EA3" || myUnitLower === "all";
       const [rawText, allUsers] = await Promise.all([
-        fetchSheetText(targetSheetUrl, sheetType, { gasToken: myGasToken, role: authUser.role }),
-        loadAuthoritativeUsers({ gasToken: myGasToken })
+        fetchSheetText(targetSheetUrl, sheetType),
+        loadAuthoritativeUsers()
       ]);
       const userLookup = /* @__PURE__ */ new Map();
       for (const u of allUsers) {
@@ -1842,7 +1638,6 @@ async function startServer() {
         return res.status(400).json({ status: "error", message: "Thi\u1EBFu d\u1EEF li\u1EC7u item." });
       }
       const targetSheetUrl = SERVER_GOOGLE_SHEET_URL;
-      const myGasToken = getUserGasToken(authUser.user);
       const isRoleAdmin = authUser.role === "admin";
       const isRoleAdmin2 = authUser.role === "admin2";
       const isRoleUser = !isRoleAdmin && !isRoleAdmin2;
@@ -1873,7 +1668,7 @@ async function startServer() {
           });
         }
         if (!admin2HasAllUnits) {
-          const allUsers = await loadAuthoritativeUsers({ gasToken: myGasToken });
+          const allUsers = await loadAuthoritativeUsers();
           const targetUser = String(safeItem.user || "").trim().toLowerCase();
           const matchedUser = allUsers.find((u) => u.user.trim().toLowerCase() === targetUser);
           const itemUnit = String(
@@ -1894,17 +1689,7 @@ async function startServer() {
       recordSheetMutation(sheetType, action, safeItem);
       let sheetResult = null;
       try {
-        if (myGasToken && !SERVER_GAS_KEY) {
-          sheetResult = await postToGoogleSheet(targetSheetUrl, {
-            action: "auth_save_data",
-            token: myGasToken,
-            sheetName: sheetType,
-            subAction: action,
-            item: safeItem
-          });
-        } else {
-          sheetResult = await postToGoogleSheet(targetSheetUrl, writePayload);
-        }
+        sheetResult = await postToGoogleSheet(targetSheetUrl, writePayload);
       } catch (err) {
         console.warn(`Sheet write warning (${sheetType}):`, err?.message);
       }
@@ -1922,28 +1707,10 @@ async function startServer() {
       });
     }
   });
-  app.get("/api/users", requireAuth, requireRoles("admin"), async (req, res) => {
+  app.get("/api/users", requireAuth, requireRoles("admin"), async (_req, res) => {
     res.setHeader("Cache-Control", "no-store");
     try {
-      const myGasToken = getUserGasToken(req.authUser.user);
-      if (myGasToken && !SERVER_GAS_KEY) {
-        try {
-          const gasUsersRes = await postToGoogleSheet(SERVER_GOOGLE_SHEET_URL, {
-            action: "auth_get_users",
-            token: myGasToken
-          });
-          if (gasUsersRes && gasUsersRes.status === "success" && Array.isArray(gasUsersRes.users)) {
-            const safeUsers = gasUsersRes.users.map(sanitizeUserForClient);
-            return res.json({
-              status: "success",
-              count: safeUsers.length,
-              users: safeUsers
-            });
-          }
-        } catch {
-        }
-      }
-      const allUsers = await loadAuthoritativeUsers({ gasToken: myGasToken });
+      const allUsers = await loadAuthoritativeUsers();
       return res.json({
         status: "success",
         count: allUsers.length,
@@ -2002,10 +1769,11 @@ async function startServer() {
     try {
       const targetUrl = String(req.query.url || "").trim();
       const sheetName = String(req.query.sheet || "").trim();
-      if (req.authUser?.role === "admin2" && (sheetName.toUpperCase() === "DANGNHAP" || sheetName.toUpperCase() === "USERS")) {
+      const upperSheet = sheetName.toUpperCase();
+      if (upperSheet === "DANGNHAP" || upperSheet === "USERS" || upperSheet === "ACCOUNT" || upperSheet === "TAIKHOAN") {
         return res.status(403).json({
           status: "error",
-          message: "Admin C\u1EA5p 2 kh\xF4ng \u0111\u01B0\u1EE3c ph\xE9p \u0111\u1ECDc b\u1EA3ng t\xE0i kho\u1EA3n."
+          message: "B\u1EA3ng t\xE0i kho\u1EA3n DANGNHAP \u0111\xE3 chuy\u1EC3n sang Firebase Realtime Database v\xE0 b\u1ECB kh\xF3a truy c\u1EADp qua Sheet."
         });
       }
       if (!targetUrl || !isValidSheetUrl(targetUrl.split("?")[0])) {
@@ -2014,42 +1782,21 @@ async function startServer() {
           message: "C\u1EA7n cung c\u1EA5p URL Google Apps Script Web App h\u1EE3p l\u1EC7 (?url=...)"
         });
       }
-      const myGasToken = getUserGasToken(req.authUser.user);
-      const base = targetUrl.split("?")[0];
-      let text = "";
-      if (SERVER_GAS_KEY || myGasToken) {
-        try {
-          const postResp = await fetchWithTimeout(base, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(
-              SERVER_GAS_KEY ? { action: "server_sheet_read", serverKey: SERVER_GAS_KEY, sheetName: sheetName || "DANGNHAP" } : { action: "auth_sheet_read", token: myGasToken, sheetName: sheetName || "DANGNHAP" }
-            )
-          });
-          if (postResp.ok) {
-            text = await postResp.text();
-          }
-        } catch {
-          text = "";
-        }
+      let fetchUrl = targetUrl;
+      if (sheetName) {
+        fetchUrl += (fetchUrl.includes("?") ? "&" : "?") + `sheet=${encodeURIComponent(sheetName)}`;
       }
-      if (!text) {
-        let fetchUrl = targetUrl;
-        if (sheetName) {
-          fetchUrl += (fetchUrl.includes("?") ? "&" : "?") + `sheet=${encodeURIComponent(sheetName)}`;
-        }
-        const response = await fetchWithTimeout(fetchUrl, {
-          method: "GET",
-          headers: { Accept: "application/json, text/plain, */*" }
+      const response = await fetchWithTimeout(fetchUrl, {
+        method: "GET",
+        headers: { Accept: "application/json, text/plain, */*" }
+      });
+      if (!response.ok) {
+        return res.status(response.status).json({
+          status: "error",
+          message: `L\u1ED7i k\u1EBFt n\u1ED1i t\u1EEB Google Sheet Web App: HTTP ${response.status}`
         });
-        if (!response.ok) {
-          return res.status(response.status).json({
-            status: "error",
-            message: `L\u1ED7i k\u1EBFt n\u1ED1i t\u1EEB Google Sheet Web App: HTTP ${response.status}`
-          });
-        }
-        text = await response.text();
       }
+      const text = await response.text();
       let jsonData;
       try {
         jsonData = JSON.parse(text);
@@ -2080,10 +1827,16 @@ async function startServer() {
       }
       const sheetName = String(req.body?.sheetName || "").trim().toUpperCase();
       const rawAction = String(req.body?.action || "write").trim().toLowerCase();
-      if (req.authUser?.role === "admin2" && (sheetName === "DANGNHAP" || sheetName === "USERS" || rawAction === "update_password")) {
+      if (sheetName === "DANGNHAP" || sheetName === "USERS" || sheetName === "ACCOUNT" || sheetName === "TAIKHOAN" || rawAction === "update_password" || rawAction.startsWith("auth_")) {
         return res.status(403).json({
           status: "error",
-          message: "Admin C\u1EA5p 2 kh\xF4ng \u0111\u01B0\u1EE3c ph\xE9p ch\u1EC9nh s\u1EEDa b\u1EA3ng t\xE0i kho\u1EA3n ho\u1EB7c m\u1EADt kh\u1EA9u."
+          message: "Qu\u1EA3n l\xFD t\xE0i kho\u1EA3n v\xE0 m\u1EADt kh\u1EA9u \u0111\xE3 chuy\u1EC3n sang Firebase. Google Sheet ch\u1EC9 d\xF9ng cho d\u1EEF li\u1EC7u nghi\u1EC7p v\u1EE5."
+        });
+      }
+      if (!sheetName) {
+        return res.status(400).json({
+          status: "error",
+          message: "C\u1EA7n ch\u1EC9 \u0111\u1ECBnh t\xEAn sheet d\u1EEF li\u1EC7u h\u1EE3p l\u1EC7 (VD: LICHHOC, HOCPHI, THIDAI...)."
         });
       }
       const safeOtherBody = { ...otherBody };
@@ -2091,21 +1844,9 @@ async function startServer() {
       delete safeOtherBody.serverKey;
       delete safeOtherBody.action;
       delete safeOtherBody.subAction;
-      const myGasToken = getUserGasToken(req.authUser.user);
-      const payload = myGasToken && !SERVER_GAS_KEY ? {
+      const payload = {
         ...safeOtherBody,
-        action: "auth_sheet_write",
-        subAction: rawAction,
-        token: myGasToken,
-        sheetName: req.body.sheetName || "DANGNHAP",
-        rowData: req.body.rowData || [],
-        rowIndex: req.body.rowIndex !== void 0 ? req.body.rowIndex : -1,
-        rowId: req.body.rowId || "",
-        items: req.body.items || [],
-        timestamp: (/* @__PURE__ */ new Date()).toISOString()
-      } : {
-        ...safeOtherBody,
-        sheetName: req.body.sheetName || "DANGNHAP",
+        sheetName: req.body.sheetName,
         action: rawAction,
         rowData: req.body.rowData || [],
         rowIndex: req.body.rowIndex !== void 0 ? req.body.rowIndex : -1,
@@ -2130,9 +1871,12 @@ async function startServer() {
   app.get("/api/firebase/rtdb", async (req, res) => {
     try {
       const node = String(req.query.node || "").trim().replace(/^\/+|\/+$/g, "");
+      const requestedUrl = String(req.query.url || "").trim();
+      const requestedAuth = String(req.query.auth || "").trim();
       if (node.includes("..")) {
         return res.status(400).json({ status: "error", message: "Node kh\xF4ng h\u1EE3p l\u1EC7." });
       }
+      let isAdminCaller = false;
       if (!isPublicFirebaseNode(node)) {
         const token = extractBearerToken(req);
         const claims = token ? verifyAuthToken(token) : null;
@@ -2142,11 +1886,26 @@ async function startServer() {
         if (claims.role !== "admin") {
           return res.status(403).json({ status: "error", message: "Ch\u1EC9 Admin T\u1ED5ng \u0111\u01B0\u1EE3c ph\xE9p \u0111\u1ECDc node n\xE0y." });
         }
+        isAdminCaller = true;
+      }
+      let baseRtdbUrl = SERVER_RTDB_URL;
+      let effectiveNode = node || SERVER_RTDB_NODE;
+      let effectiveAuth = SERVER_FIREBASE_AUTH_TOKEN;
+      if (isAdminCaller && requestedUrl) {
+        if (!isTrustedFirebaseHost(requestedUrl)) {
+          return res.status(400).json({
+            status: "error",
+            message: "URL Firebase RTDB kh\xF4ng n\u1EB1m trong danh s\xE1ch project \u0111\u01B0\u1EE3c ph\xE9p."
+          });
+        }
+        baseRtdbUrl = requestedUrl;
+        effectiveNode = node;
+        if (requestedAuth) effectiveAuth = requestedAuth;
       }
       const targetUrl = normalizeFirebaseRtdbEndpoint(
-        SERVER_RTDB_URL,
-        node || SERVER_RTDB_NODE,
-        SERVER_FIREBASE_AUTH_TOKEN
+        baseRtdbUrl,
+        effectiveNode,
+        effectiveAuth
       );
       if (!targetUrl) {
         return res.status(400).json({
@@ -2191,6 +1950,12 @@ async function startServer() {
   app.post("/api/firebase/rtdb", requireAuth, requireRoles("admin"), async (req, res) => {
     try {
       const { url, node, auth, method = "PUT", data } = req.body || {};
+      if (url && !isTrustedFirebaseHost(String(url))) {
+        return res.status(400).json({
+          status: "error",
+          message: "URL Firebase RTDB kh\xF4ng n\u1EB1m trong danh s\xE1ch project \u0111\u01B0\u1EE3c ph\xE9p."
+        });
+      }
       const targetUrl = normalizeFirebaseRtdbEndpoint(url, node, auth);
       if (!targetUrl) {
         return res.status(400).json({
