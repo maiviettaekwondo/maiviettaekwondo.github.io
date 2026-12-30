@@ -667,7 +667,10 @@ var SERVER_MEMBER_RTDB_NODE = (process.env.MVT_MEMBER_FIREBASE_RTDB_NODE || DEFA
 var SERVER_FIREBASE_AUTH_TOKEN = (process.env.MVT_FIREBASE_AUTH_TOKEN || "").trim();
 var AUTH_SECRET = process.env.MVT_AUTH_SECRET || import_crypto.default.randomBytes(32).toString("hex");
 var TOKEN_TTL_MS = 12 * 60 * 60 * 1e3;
+var REMEMBER_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1e3;
+var SESSION_COOKIE_NAME = "mvt_session";
 var OUTBOUND_FETCH_TIMEOUT_MS = 12e3;
+var activeAllowedOrigins = /* @__PURE__ */ new Set();
 var revokedTokens = /* @__PURE__ */ new Map();
 var userTokenVersions = /* @__PURE__ */ new Map();
 var serverAccountOverrides = /* @__PURE__ */ new Map();
@@ -724,14 +727,14 @@ function bumpTokenVersion(username) {
   userTokenVersions.set(key, next);
   return next;
 }
-function signAuthToken(user) {
+function signAuthToken(user, ttlMs = TOKEN_TTL_MS) {
   const payload = {
     user: user.user,
     role: user.role,
     unit: user.unit || "",
     fullname: user.fullname || user.user,
     tokenVersion: getTokenVersion(user.user),
-    exp: Date.now() + TOKEN_TTL_MS
+    exp: Date.now() + ttlMs
   };
   const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
   const sig = import_crypto.default.createHmac("sha256", AUTH_SECRET).update(encoded).digest("base64url");
@@ -772,16 +775,79 @@ function extractBearerToken(req) {
   const match = header.match(/^Bearer\s+(.+)$/i);
   return match ? match[1].trim() : null;
 }
+function extractCookieToken(req) {
+  const cookieHeader = req.headers.cookie;
+  if (!cookieHeader || typeof cookieHeader !== "string") return null;
+  const pairs = cookieHeader.split(";");
+  for (const pair of pairs) {
+    const eqIdx = pair.indexOf("=");
+    if (eqIdx === -1) continue;
+    const name = pair.slice(0, eqIdx).trim();
+    if (name === SESSION_COOKIE_NAME) {
+      const value = pair.slice(eqIdx + 1).trim();
+      try {
+        return value ? decodeURIComponent(value) : null;
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+function setSessionCookie(res, token, ttlMs) {
+  const maxAge = Math.max(0, Math.floor(ttlMs / 1e3));
+  res.setHeader(
+    "Set-Cookie",
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=None; Partitioned`
+  );
+}
+function clearSessionCookie(res) {
+  res.setHeader(
+    "Set-Cookie",
+    `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned`
+  );
+}
+function isSameOriginOrTrustedRequest(req) {
+  const origin = req.headers.origin;
+  if (typeof origin === "string" && origin) {
+    try {
+      const originHost = new URL(origin).host.toLowerCase();
+      const forwardedHostRaw = req.headers["x-forwarded-host"];
+      const forwardedHost = (Array.isArray(forwardedHostRaw) ? forwardedHostRaw[0] : forwardedHostRaw || "").split(",")[0].trim().toLowerCase();
+      const reqHost = String(req.headers.host || "").trim().toLowerCase();
+      if (forwardedHost && originHost === forwardedHost || reqHost && originHost === reqHost) {
+        return true;
+      }
+      return activeAllowedOrigins.has(origin);
+    } catch {
+      return false;
+    }
+  }
+  return req.headers["x-requested-with"] === "XMLHttpRequest";
+}
 function requireAuth(req, res, next) {
-  const token = extractBearerToken(req);
+  const bearerToken = extractBearerToken(req);
+  const cookieToken = bearerToken ? null : extractCookieToken(req);
+  const token = bearerToken || cookieToken;
   if (!token) {
     return res.status(401).json({
       status: "error",
       message: "Vui l\xF2ng \u0111\u0103ng nh\u1EADp \u0111\u1EC3 truy c\u1EADp d\u1EEF li\u1EC7u n\xE0y."
     });
   }
+  if (cookieToken && !["GET", "HEAD", "OPTIONS"].includes(req.method.toUpperCase())) {
+    if (!isSameOriginOrTrustedRequest(req)) {
+      return res.status(403).json({
+        status: "error",
+        message: "Y\xEAu c\u1EA7u kh\xF4ng h\u1EE3p l\u1EC7."
+      });
+    }
+  }
   const claims = verifyAuthToken(token);
   if (!claims) {
+    if (cookieToken) {
+      clearSessionCookie(res);
+    }
     return res.status(401).json({
       status: "error",
       message: "Phi\xEAn \u0111\u0103ng nh\u1EADp \u0111\xE3 h\u1EBFt h\u1EA1n ho\u1EB7c kh\xF4ng h\u1EE3p l\u1EC7. Vui l\xF2ng \u0111\u0103ng nh\u1EADp l\u1EA1i."
@@ -1226,6 +1292,7 @@ async function startServer() {
   app.set("trust proxy", 1);
   const PORT = 3e3;
   const allowedOrigins = buildAllowedOrigins();
+  activeAllowedOrigins = allowedOrigins;
   const authRateLimiter = createRateLimiter({
     windowMs: 5 * 60 * 1e3,
     max: 15,
@@ -1253,7 +1320,7 @@ async function startServer() {
         res.setHeader("Vary", "Origin");
         res.setHeader("Access-Control-Allow-Credentials", "true");
         res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-        res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+        res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With");
       }
     }
     if (req.method === "OPTIONS") {
@@ -1292,7 +1359,14 @@ async function startServer() {
           message: "T\xEAn \u0111\u0103ng nh\u1EADp ho\u1EB7c m\u1EADt kh\u1EA9u kh\xF4ng ch\xEDnh x\xE1c. Vui l\xF2ng ki\u1EC3m tra l\u1EA1i th\xF4ng tin t\xE0i kho\u1EA3n."
         });
       }
-      const token = signAuthToken(matched);
+      const remember = req.body?.remember !== false;
+      const tokenTtl = remember ? REMEMBER_TOKEN_TTL_MS : TOKEN_TTL_MS;
+      const token = signAuthToken(matched, tokenTtl);
+      if (remember) {
+        setSessionCookie(res, token, tokenTtl);
+      } else {
+        clearSessionCookie(res);
+      }
       return res.json({
         status: "success",
         token,
@@ -1308,11 +1382,17 @@ async function startServer() {
     }
   });
   app.post("/api/auth/logout", (req, res) => {
-    const token = extractBearerToken(req);
-    if (token) {
-      const claims = verifyAuthToken(token);
-      revokeToken(token, claims?.exp);
+    const bearerToken = extractBearerToken(req);
+    const cookieToken = extractCookieToken(req);
+    if (bearerToken) {
+      const claims = verifyAuthToken(bearerToken);
+      revokeToken(bearerToken, claims?.exp);
     }
+    if (cookieToken && cookieToken !== bearerToken) {
+      const claims = verifyAuthToken(cookieToken);
+      revokeToken(cookieToken, claims?.exp);
+    }
+    clearSessionCookie(res);
     return res.json({ status: "success" });
   });
   app.get("/api/auth/me", requireAuth, (req, res) => {
@@ -1412,10 +1492,19 @@ async function startServer() {
           }
         }
       }
-      const oldToken = extractBearerToken(req);
-      if (oldToken) revokeToken(oldToken, authUser.exp);
+      const oldBearerToken = extractBearerToken(req);
+      const oldCookieToken = extractCookieToken(req);
+      const hadRememberCookie = Boolean(oldCookieToken);
+      if (oldBearerToken) revokeToken(oldBearerToken, authUser.exp);
+      if (oldCookieToken && oldCookieToken !== oldBearerToken) revokeToken(oldCookieToken, authUser.exp);
       bumpTokenVersion(authUser.user);
-      const nextToken = signAuthToken(updatedAccount);
+      const nextTtl = hadRememberCookie ? REMEMBER_TOKEN_TTL_MS : TOKEN_TTL_MS;
+      const nextToken = signAuthToken(updatedAccount, nextTtl);
+      if (hadRememberCookie) {
+        setSessionCookie(res, nextToken, nextTtl);
+      } else {
+        clearSessionCookie(res);
+      }
       return res.json({
         status: "success",
         firebaseSynced,
