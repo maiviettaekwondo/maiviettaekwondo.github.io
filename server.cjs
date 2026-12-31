@@ -80,16 +80,16 @@ function parseCSVToRows(csvText) {
 function parseUserRole(roleStr) {
   if (!roleStr) return "user";
   const r = roleStr.toLowerCase().trim();
-  if (r.includes("v\xF5 sinh") || r.includes("h\u1ECDc vi\xEAn") || r.includes("\u0111ai ")) return "user";
   if (r === "admin" || r === "admin t\u1ED5ng" || r.includes("admin t\u1ED5ng") || r === "admin1" || r === "admin 1" || r.includes("admin c\u1EA5p 1") || r === "c\u1EA5p 1") {
     return "admin";
   }
-  if (r.includes("hlv") || r.includes("hu\u1EA5n luy\u1EC7n vi\xEAn") || r.includes("admin2") || r.includes("admin 2") || r.includes("admin c\u1EA5p 2") || r === "c\u1EA5p 2" || r.includes("c\u01A1 s\u1EDF")) {
+  if (r.includes("hlv") || r.includes("hu\u1EA5n luy\u1EC7n vi\xEAn") || r === "admin2" || r === "admin 2" || r.includes("admin2") || r.includes("admin 2") || r.includes("admin c\u1EA5p 2") || r === "c\u1EA5p 2") {
     return "admin2";
   }
   if (r === "admin3" || r === "admin 3" || r.includes("admin3") || r.includes("admin 3") || r.includes("admin c\u1EA5p 3") || r.includes("qu\u1EA3n l\xFD")) {
     return "admin3";
   }
+  if (r.includes("v\xF5 sinh") || r.includes("h\u1ECDc vi\xEAn") || r.includes("\u0111ai ")) return "user";
   return "user";
 }
 function cleanFormattedDate(val) {
@@ -258,7 +258,7 @@ function parseRawDataToCapDai(rawData) {
           user: user || `hocvien${idx + 1}`,
           fullname: fullname || user || "V\xF5 sinh",
           dateBirth: dateBirth || "",
-          linkGCN: linkGCN && linkGCN.startsWith("http") ? linkGCN : "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80",
+          linkGCN: linkGCN && linkGCN.startsWith("http") ? linkGCN : "",
           capDaiHienTai: isDateLikeString(capDaiHienTai) ? "" : capDaiHienTai,
           voDuong: voDuong || ""
         };
@@ -318,7 +318,7 @@ function parseRawDataToCapDai(rawData) {
         user: user || `hocvien${idx + 1}`,
         fullname: fullname || user || "V\xF5 sinh",
         dateBirth: dateBirth || "",
-        linkGCN: linkGCN && linkGCN.startsWith("http") ? linkGCN : "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80",
+        linkGCN: linkGCN && linkGCN.startsWith("http") ? linkGCN : "",
         capDaiHienTai,
         voDuong: voDuong || "",
         _rawCols: Array.isArray(r) ? r.map((x) => String(x || "")) : void 0
@@ -636,21 +636,20 @@ function parseRawDataToTienThi(rawData) {
 }
 function isUnitMatch(adminUnitStr, targetUnitStr) {
   const rawAdmin = (adminUnitStr || "").trim().toLowerCase();
-  if (!rawAdmin || rawAdmin === "to\xE0n h\u1EC7 th\u1ED1ng" || rawAdmin === "t\u1EA5t c\u1EA3" || rawAdmin === "all") {
+  if (!rawAdmin) {
+    return false;
+  }
+  if (rawAdmin === "to\xE0n h\u1EC7 th\u1ED1ng" || rawAdmin === "t\u1EA5t c\u1EA3" || rawAdmin === "all") {
     return true;
   }
   const rawTarget = (targetUnitStr || "").trim().toLowerCase();
   if (!rawTarget) return false;
-  const normalizeForComparison = (s) => s.replace(/võ\s*đường/gi, "").replace(/vđ/gi, "").replace(/cơ\s*sở/gi, "").replace(/cs/gi, "").replace(/\s+/g, " ").trim();
-  const adminNorm = normalizeForComparison(rawAdmin);
+  const normalizeForComparison = (s) => s.replace(/võ\s*đường/gi, "").replace(/\bvđ\b/gi, "").replace(/cơ\s*sở/gi, "").replace(/\bcs\b/gi, "").replace(/\s+/g, " ").trim();
   const targetNorm = normalizeForComparison(rawTarget);
-  if (rawTarget === rawAdmin || rawTarget.includes(rawAdmin) || rawAdmin.includes(rawTarget) || adminNorm && targetNorm && (targetNorm === adminNorm || targetNorm.includes(adminNorm) || adminNorm.includes(targetNorm))) {
-    return true;
-  }
   const splitUnits = rawAdmin.split(/[,;/|]+/).map((s) => s.trim()).filter(Boolean);
   return splitUnits.some((u) => {
     const uNorm = normalizeForComparison(u);
-    return rawTarget.includes(u) || u.includes(rawTarget) || uNorm && targetNorm && (targetNorm.includes(uNorm) || uNorm.includes(targetNorm));
+    return rawTarget === u || Boolean(uNorm && targetNorm && targetNorm === uNorm);
   });
 }
 
@@ -659,7 +658,10 @@ var DEFAULT_RTDB_URL = "https://manage-multiple-accounts-default-rtdb.firebaseio
 var DEFAULT_RTDB_NODE = "accounts";
 var DEFAULT_MEMBER_RTDB_URL = "https://dulieuanhkhac-default-rtdb.firebaseio.com";
 var DEFAULT_MEMBER_RTDB_NODE = "avatars";
+var DEFAULT_DON_DANG_KY_HOC_SHEET_URL = "https://script.google.com/macros/s/AKfycbxn5pd5_zfyDZQ_C-yX4HWDrvalvc67uEG6QYsjEPTb9v_yoRcDEqTF-PNmZXhY9zbH/exec";
 var SERVER_GOOGLE_SHEET_URL = (process.env.MVT_GOOGLE_SHEET_URL || DEFAULT_GOOGLE_SHEET_API_URL).trim();
+var SERVER_DON_DANG_KY_HOC_URL = (process.env.MVT_DON_DANG_KY_HOC_SHEET_URL || DEFAULT_DON_DANG_KY_HOC_SHEET_URL).trim();
+var SERVER_GAS_SERVER_KEY = (process.env.MVT_GAS_SERVER_KEY || "").trim();
 var SERVER_RTDB_URL = (process.env.MVT_FIREBASE_RTDB_URL || DEFAULT_RTDB_URL).trim();
 var SERVER_RTDB_NODE = process.env.MVT_FIREBASE_RTDB_NODE !== void 0 ? process.env.MVT_FIREBASE_RTDB_NODE : DEFAULT_RTDB_NODE;
 var SERVER_MEMBER_RTDB_URL = (process.env.MVT_MEMBER_FIREBASE_RTDB_URL || DEFAULT_MEMBER_RTDB_URL).trim();
@@ -717,6 +719,22 @@ function createRateLimiter(options) {
 }
 function sha256HexServer(input) {
   return import_crypto.default.createHash("sha256").update(input, "utf8").digest("hex");
+}
+function hashPasswordScryptServer(plainPassword) {
+  const salt = import_crypto.default.randomBytes(16).toString("hex");
+  const derived = import_crypto.default.scryptSync(plainPassword, salt, 64).toString("hex");
+  return `scrypt$${salt}$${derived}`;
+}
+function safeEqualStringsServer(a, b) {
+  const aBuf = Buffer.from(a, "utf8");
+  const bBuf = Buffer.from(b, "utf8");
+  if (aBuf.length !== bBuf.length) return false;
+  return import_crypto.default.timingSafeEqual(aBuf, bBuf);
+}
+function appendGasServerKey(rawUrl) {
+  if (!SERVER_GAS_SERVER_KEY) return rawUrl;
+  const sep = rawUrl.includes("?") ? "&" : "?";
+  return `${rawUrl}${sep}serverKey=${encodeURIComponent(SERVER_GAS_SERVER_KEY)}`;
 }
 function getTokenVersion(username) {
   return userTokenVersions.get(username.trim().toLowerCase()) || 0;
@@ -874,6 +892,7 @@ function sanitizeUserForClient(u) {
   return {
     user: u.user,
     password: "",
+    hasPassword: Boolean(u.passwordHash || u.password),
     fullname: u.fullname || u.user,
     dateBirth: u.dateBirth || "",
     role: u.role,
@@ -993,7 +1012,7 @@ async function fetchSheetText(sheetUrl, sheetName) {
   if (!isValidSheetUrl(base)) {
     throw new Error("URL Google Sheet kh\xF4ng h\u1EE3p l\u1EC7.");
   }
-  const url = `${base}?sheet=${encodeURIComponent(sheetName)}`;
+  const url = appendGasServerKey(`${base}?sheet=${encodeURIComponent(sheetName)}`);
   const response = await fetchWithTimeout(url, {
     method: "GET",
     headers: { Accept: "application/json, text/plain, */*" }
@@ -1070,12 +1089,30 @@ async function loadAuthoritativeUsers() {
 function verifyPasswordServer(account, plainPassword) {
   const input = (plainPassword || "").trim();
   if (!input) return false;
-  if (account.password && account.password === input) {
-    return true;
-  }
   if (account.passwordHash) {
-    const hashed = sha256HexServer(input);
-    return hashed.toLowerCase() === account.passwordHash.trim().toLowerCase();
+    const storedHash = account.passwordHash.trim();
+    if (storedHash.startsWith("scrypt$")) {
+      const parts = storedHash.split("$");
+      if (parts.length === 3 && parts[1] && parts[2]) {
+        try {
+          const derived = import_crypto.default.scryptSync(input, parts[1], 64);
+          const expected = Buffer.from(parts[2], "hex");
+          if (derived.length === expected.length && import_crypto.default.timingSafeEqual(derived, expected)) {
+            return true;
+          }
+        } catch {
+          return false;
+        }
+      }
+      return false;
+    }
+    const hashed = sha256HexServer(input).toLowerCase();
+    if (safeEqualStringsServer(hashed, storedHash.toLowerCase())) {
+      return true;
+    }
+  }
+  if (account.password && safeEqualStringsServer(account.password, input)) {
+    return true;
   }
   return false;
 }
@@ -1166,22 +1203,27 @@ function buildSheetWritePayload(sheetType, action, item) {
         ],
         item
       };
-    case "CAPDAI":
+    case "CAPDAI": {
+      const existingCols = Array.isArray(item._rawCols) ? item._rawCols.map((c) => String(c ?? "")) : [];
+      const rowData = new Array(Math.max(15, existingCols.length)).fill("");
+      for (let i = 0; i < existingCols.length; i++) {
+        rowData[i] = existingCols[i];
+      }
+      rowData[0] = item.user || "";
+      rowData[1] = item.fullname || "";
+      rowData[2] = item.dateBirth || "";
+      rowData[3] = item.linkGCN || "";
+      rowData[4] = item.capDaiHienTai || "";
+      rowData[14] = item.voDuong || "";
       return {
         sheetName: "CAPDAI",
         action,
         keyA: item.user || "",
         keyB: item.fullname || "",
-        rowData: [
-          item.user || "",
-          item.fullname || "",
-          item.dateBirth || "",
-          item.linkGCN || "",
-          item.capDaiHienTai || "",
-          item.voDuong || ""
-        ],
+        rowData,
         item
       };
+    }
     case "DONDANGKY":
       return {
         sheetName: "DONDANGKY",
@@ -1238,6 +1280,7 @@ async function postToGoogleSheet(sheetUrl, payload) {
   }
   const bodyPayload = {
     ...payload,
+    ...SERVER_GAS_SERVER_KEY ? { serverKey: SERVER_GAS_SERVER_KEY } : {},
     timestamp: (/* @__PURE__ */ new Date()).toISOString()
   };
   const response = await fetchWithTimeout(base, {
@@ -1413,10 +1456,10 @@ async function startServer() {
           message: "Vui l\xF2ng nh\u1EADp \u0111\u1EA7y \u0111\u1EE7 m\u1EADt kh\u1EA9u hi\u1EC7n t\u1EA1i v\xE0 m\u1EADt kh\u1EA9u m\u1EDBi."
         });
       }
-      if (newPassword.length < 3) {
+      if (newPassword.length < 8) {
         return res.status(400).json({
           status: "error",
-          message: "M\u1EADt kh\u1EA9u m\u1EDBi ph\u1EA3i c\xF3 \xEDt nh\u1EA5t 3 k\xFD t\u1EF1."
+          message: "M\u1EADt kh\u1EA9u m\u1EDBi ph\u1EA3i c\xF3 \xEDt nh\u1EA5t 8 k\xFD t\u1EF1."
         });
       }
       const key = authUser.user.trim().toLowerCase();
@@ -1428,14 +1471,15 @@ async function startServer() {
           message: "M\u1EADt kh\u1EA9u hi\u1EC7n t\u1EA1i kh\xF4ng \u0111\xFAng."
         });
       }
-      const newHash = sha256HexServer(newPassword);
+      const rtdbSha256Hash = sha256HexServer(newPassword);
+      const serverScryptHash = hashPasswordScryptServer(newPassword);
+      const updatedAt = (/* @__PURE__ */ new Date()).toISOString();
       const updatedAccount = {
         ...currentAccount,
-        password: newPassword,
-        passwordHash: newHash,
-        updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+        password: "",
+        passwordHash: serverScryptHash,
+        updatedAt
       };
-      serverAccountOverrides.set(key, { account: updatedAccount });
       let firebaseSynced = false;
       const fbKey = currentAccount.firebaseKey || key.replace(/[.#$\[\]/]/g, "_");
       if (currentAccount.role === "admin" || currentAccount.role === "admin2") {
@@ -1450,13 +1494,13 @@ async function startServer() {
                 user: currentAccount.user,
                 username: currentAccount.user,
                 password: null,
-                passwordHash: newHash,
+                passwordHash: rtdbSha256Hash,
                 fullname: currentAccount.fullname,
                 dateBirth: currentAccount.dateBirth || "",
                 role: currentAccount.role,
                 unit: currentAccount.unit || "",
                 active: true,
-                updatedAt: updatedAccount.updatedAt
+                updatedAt
               })
             });
             firebaseSynced = fbResp.ok;
@@ -1476,14 +1520,14 @@ async function startServer() {
                 user: currentAccount.user,
                 username: currentAccount.user,
                 password: null,
-                passwordHash: newHash,
+                passwordHash: rtdbSha256Hash,
                 fullname: currentAccount.fullname,
                 dateBirth: currentAccount.dateBirth || "",
                 role: currentAccount.role,
                 ...currentAccount.rawRole ? { rawRole: currentAccount.rawRole } : {},
                 unit: currentAccount.unit || "",
                 active: true,
-                updatedAt: updatedAccount.updatedAt
+                updatedAt
               })
             });
             firebaseSynced = fbResp.ok;
@@ -1492,6 +1536,14 @@ async function startServer() {
           }
         }
       }
+      if (!firebaseSynced) {
+        return res.status(502).json({
+          status: "error",
+          firebaseSynced: false,
+          message: "Kh\xF4ng th\u1EC3 l\u01B0u m\u1EADt kh\u1EA9u m\u1EDBi l\xEAn Firebase Realtime Database. Vui l\xF2ng ki\u1EC3m tra c\u1EA5u h\xECnh ho\u1EB7c th\u1EED l\u1EA1i sau."
+        });
+      }
+      serverAccountOverrides.set(key, { account: updatedAccount });
       const oldBearerToken = extractBearerToken(req);
       const oldCookieToken = extractCookieToken(req);
       const hadRememberCookie = Boolean(oldCookieToken);
@@ -1507,9 +1559,9 @@ async function startServer() {
       }
       return res.json({
         status: "success",
-        firebaseSynced,
+        firebaseSynced: true,
         token: nextToken,
-        message: firebaseSynced ? "\u0110\u1ED5i m\u1EADt kh\u1EA9u th\xE0nh c\xF4ng! \u0110\xE3 l\u01B0u (SHA-256) l\xEAn Firebase Realtime Database." : "\u0110\u1ED5i m\u1EADt kh\u1EA9u th\xE0nh c\xF4ng!"
+        message: "\u0110\u1ED5i m\u1EADt kh\u1EA9u th\xE0nh c\xF4ng! \u0110\xE3 \u0111\u1ED3ng b\u1ED9 l\xEAn Firebase Realtime Database."
       });
     } catch (error) {
       console.error("Error in POST /api/auth/change-password:", error);
@@ -1535,7 +1587,7 @@ async function startServer() {
       const myUsernameLower = authUser.user.trim().toLowerCase();
       const myFullnameLower = (authUser.fullname || "").trim().toLowerCase();
       const myUnitLower = (authUser.unit || "").trim().toLowerCase();
-      const admin2HasAllUnits = !myUnitLower || myUnitLower === "to\xE0n h\u1EC7 th\u1ED1ng" || myUnitLower === "t\u1EA5t c\u1EA3" || myUnitLower === "all";
+      const admin2HasAllUnits = myUnitLower === "to\xE0n h\u1EC7 th\u1ED1ng" || myUnitLower === "t\u1EA5t c\u1EA3" || myUnitLower === "all";
       const [rawText, allUsers] = await Promise.all([
         fetchSheetText(targetSheetUrl, sheetType),
         loadAuthoritativeUsers()
@@ -1611,8 +1663,7 @@ async function startServer() {
         } else if (isRoleAdmin2 && !admin2HasAllUnits) {
           filtered = parsed.filter((item) => {
             const itemVoDuong = (item.voDuong || item._rawCols?.[14] || item._rawCols?.[13] || "").trim();
-            const itemUnitLower = itemVoDuong.toLowerCase();
-            return isUnitMatch(authUser.unit, itemVoDuong) || Boolean(itemUnitLower && (itemUnitLower.includes(myUnitLower) || myUnitLower.includes(itemUnitLower)));
+            return isUnitMatch(authUser.unit, itemVoDuong);
           });
         } else {
           filtered = parsed;
@@ -1663,8 +1714,8 @@ async function startServer() {
           });
         } else if (isRoleAdmin2 && !admin2HasAllUnits) {
           filtered = parsed.filter((item) => {
-            const itemCoSo = getCellByIndexCol(item, 5, item.coSo || "").trim().toLowerCase();
-            return itemCoSo.includes(myUnitLower) || isUnitMatch(authUser.unit, itemCoSo);
+            const itemCoSo = getCellByIndexCol(item, 5, item.coSo || "").trim();
+            return isUnitMatch(authUser.unit, itemCoSo);
           });
         } else {
           filtered = parsed;
@@ -1682,16 +1733,14 @@ async function startServer() {
           filtered = parsed.filter((item) => {
             const itemUserLower = getCellByIndexCol(item, 0, item.user || "").trim().toLowerCase();
             const itemFullnameLower = getCellByIndexCol(item, 2, item.fullname || item.user || "").trim().toLowerCase();
-            const itemNhanXetLower = getCellByIndexCol(item, 4, item.nhanXet || "").trim().toLowerCase();
-            const isDirectMatch = itemUserLower === myUsernameLower || Boolean(myFullnameLower && itemUserLower === myFullnameLower) || Boolean(itemFullnameLower && (itemFullnameLower.includes(myUsernameLower) || myFullnameLower && itemFullnameLower.includes(myFullnameLower))) || Boolean(itemNhanXetLower && (itemNhanXetLower.includes(myUsernameLower) || myFullnameLower && itemNhanXetLower.includes(myFullnameLower)));
+            const isDirectMatch = itemUserLower === myUsernameLower || Boolean(myFullnameLower && itemUserLower === myFullnameLower) || Boolean(myFullnameLower && itemFullnameLower === myFullnameLower);
             const isGeneralMatch = itemUserLower === "all" || itemUserLower === "chung" || itemUserLower === "to\xE0n v\xF5 \u0111\u01B0\u1EDDng" || itemFullnameLower === "all" || itemFullnameLower === "chung" || itemFullnameLower === "to\xE0n v\xF5 \u0111\u01B0\u1EDDng";
             return isDirectMatch || isGeneralMatch;
           });
         } else if (isRoleAdmin2 && !admin2HasAllUnits) {
           filtered = parsed.filter((item) => {
-            const itemUserLower = getCellByIndexCol(item, 0, item.user || "").trim().toLowerCase();
-            const itemCoSoLower = getCellByIndexCol(item, 3, item.coSo || "").trim().toLowerCase();
-            return itemCoSoLower.includes(myUnitLower) || itemUserLower.includes(myUnitLower) || isUnitMatch(authUser.unit, itemCoSoLower);
+            const itemCoSo = getCellByIndexCol(item, 3, item.coSo || "").trim();
+            return isUnitMatch(authUser.unit, itemCoSo);
           });
         } else {
           filtered = parsed;
@@ -1731,7 +1780,7 @@ async function startServer() {
       const isRoleAdmin2 = authUser.role === "admin2";
       const isRoleUser = !isRoleAdmin && !isRoleAdmin2;
       const myUnitLower = (authUser.unit || "").trim().toLowerCase();
-      const admin2HasAllUnits = !myUnitLower || myUnitLower === "to\xE0n h\u1EC7 th\u1ED1ng" || myUnitLower === "t\u1EA5t c\u1EA3" || myUnitLower === "all";
+      const admin2HasAllUnits = myUnitLower === "to\xE0n h\u1EC7 th\u1ED1ng" || myUnitLower === "t\u1EA5t c\u1EA3" || myUnitLower === "all";
       let safeItem = { ...rawItem };
       if (isRoleUser) {
         if (sheetType !== "DON" || action !== "add") {
@@ -1775,18 +1824,29 @@ async function startServer() {
       if (!writePayload) {
         return res.status(400).json({ status: "error", message: "Kh\xF4ng th\u1EC3 t\u1EA1o payload ghi Google Sheet." });
       }
-      recordSheetMutation(sheetType, action, safeItem);
       let sheetResult = null;
       try {
         sheetResult = await postToGoogleSheet(targetSheetUrl, writePayload);
       } catch (err) {
-        console.warn(`Sheet write warning (${sheetType}):`, err?.message);
+        console.error(`Sheet write error (${sheetType}):`, err?.message);
+        return res.status(502).json({
+          status: "error",
+          message: err?.message || "Kh\xF4ng th\u1EC3 ghi d\u1EEF li\u1EC7u l\xEAn Google Sheet."
+        });
       }
+      if (sheetResult && sheetResult.status === "error") {
+        return res.status(502).json({
+          status: "error",
+          result: sheetResult,
+          message: sheetResult.message || "Google Sheet t\u1EEB ch\u1ED1i y\xEAu c\u1EA7u ghi d\u1EEF li\u1EC7u."
+        });
+      }
+      recordSheetMutation(sheetType, action, safeItem);
       return res.json({
         status: "success",
         item: safeItem,
         result: sheetResult,
-        message: "\u0110\xE3 l\u01B0u d\u1EEF li\u1EC7u th\xE0nh c\xF4ng tr\xEAn m\xE1y ch\u1EE7!"
+        message: "\u0110\xE3 l\u01B0u d\u1EEF li\u1EC7u th\xE0nh c\xF4ng l\xEAn Google Sheet!"
       });
     } catch (error) {
       console.error(`Error in POST /api/data/${req.params.sheetType}:`, error);
@@ -1836,12 +1896,12 @@ async function startServer() {
         bumpTokenVersion(originalUsername);
       }
       const existing = serverAccountOverrides.get(newKey)?.account;
-      const passwordHash = account.password ? sha256HexServer(String(account.password)) : account.passwordHash || existing?.passwordHash;
+      const passwordHash = account.password ? hashPasswordScryptServer(String(account.password)) : account.passwordHash || existing?.passwordHash;
       serverAccountOverrides.set(newKey, {
         account: {
           ...account,
           user: account.user.trim(),
-          password: account.password || "",
+          password: "",
           ...passwordHash ? { passwordHash } : {},
           updatedAt: (/* @__PURE__ */ new Date()).toISOString()
         }
@@ -1852,6 +1912,355 @@ async function startServer() {
       return res.json({ status: "success" });
     }
     return res.status(400).json({ status: "error", message: "Action kh\xF4ng h\u1EE3p l\u1EC7." });
+  });
+  const BLOCKED_ACCOUNT_SHEETS = /* @__PURE__ */ new Set(["DANGNHAP", "USERS", "ACCOUNT", "TAIKHOAN"]);
+  const ADMIN_MANAGED_TABLES = /* @__PURE__ */ new Set([
+    "LICHHOC",
+    "HOCPHI",
+    "THIDAI",
+    "DONDANGKY",
+    "DON",
+    "CAPDAI",
+    "DANHSACH",
+    "LINK",
+    "DON_DANG_KY_HOC"
+  ]);
+  const SECRET_REDACTED_MARKER = "[\u0110\xC3 \u1EA8N V\xCC B\u1EA2O M\u1EACT]";
+  function isValidAppsScriptUrl(rawUrl) {
+    try {
+      const parsed = new URL(rawUrl.trim());
+      if (parsed.protocol !== "https:") return false;
+      const host = parsed.hostname.toLowerCase();
+      return host === "script.google.com" || host === "script.googleusercontent.com";
+    } catch {
+      return false;
+    }
+  }
+  function sanitizeSheetTabName(raw) {
+    const clean = String(raw ?? "").trim();
+    if (!clean) return "";
+    if (clean.length > 60) return "";
+    if (/[\r\n\t?&#/]/.test(clean)) return "";
+    return clean;
+  }
+  function convertPayloadToMatrix(rawText) {
+    const trimmed = String(rawText || "").trim();
+    if (!trimmed) return { rows: [] };
+    if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          if (parsed.status === "error") {
+            throw new Error(parsed.message || "Google Apps Script b\xE1o l\u1ED7i.");
+          }
+          const arr = Array.isArray(parsed.data) ? parsed.data : Array.isArray(parsed.rows) ? parsed.rows : null;
+          if (arr) {
+            if (arr.length > 0 && !Array.isArray(arr[0]) && typeof arr[0] === "object" && arr[0] !== null) {
+              const headerSet = [];
+              arr.forEach((obj) => {
+                Object.keys(obj || {}).forEach((k) => {
+                  if (!headerSet.includes(k)) headerSet.push(k);
+                });
+              });
+              const matrix2 = [
+                headerSet,
+                ...arr.map((obj) => headerSet.map((k) => String(obj?.[k] ?? "")))
+              ];
+              return { rows: matrix2, resolvedSheet: typeof parsed.sheet === "string" ? parsed.sheet : void 0 };
+            }
+            const matrix = arr.map(
+              (r) => Array.isArray(r) ? r.map((cell) => String(cell ?? "")) : [String(r ?? "")]
+            );
+            return { rows: matrix, resolvedSheet: typeof parsed.sheet === "string" ? parsed.sheet : void 0 };
+          }
+        } else if (Array.isArray(parsed)) {
+          if (parsed.length > 0 && !Array.isArray(parsed[0]) && typeof parsed[0] === "object" && parsed[0] !== null) {
+            const headerSet = [];
+            parsed.forEach((obj) => {
+              Object.keys(obj || {}).forEach((k) => {
+                if (!headerSet.includes(k)) headerSet.push(k);
+              });
+            });
+            return {
+              rows: [
+                headerSet,
+                ...parsed.map((obj) => headerSet.map((k) => String(obj?.[k] ?? "")))
+              ]
+            };
+          }
+          return {
+            rows: parsed.map((r) => Array.isArray(r) ? r.map((cell) => String(cell ?? "")) : [String(r ?? "")])
+          };
+        }
+      } catch (err) {
+        if (err && !(err instanceof SyntaxError)) throw err;
+      }
+    }
+    return { rows: parseCSVToRows(rawText) };
+  }
+  function maskSecretRowsInLinkTable(rows) {
+    const keyNameRegex = /\b(MVT_GAS_SERVER_KEY|MVT_SERVER_KEY|MVT_AUTH_SECRET|MVT_FIREBASE_AUTH_TOKEN)\b/i;
+    let hasExposedKeyWarning = false;
+    const protectedSecretRows = [];
+    const masked = rows.map((row, idx) => {
+      const matchedColIdx = row.findIndex((cell) => keyNameRegex.test(String(cell || "")));
+      if (matchedColIdx === -1) return row;
+      hasExposedKeyWarning = true;
+      protectedSecretRows.push(idx + 1);
+      return row.map((cell, cIdx) => {
+        const val = String(cell ?? "").trim();
+        if (!val) return "";
+        if (cIdx === matchedColIdx) {
+          const match = val.match(keyNameRegex);
+          if (val.includes("=") || val.includes(":")) {
+            return `${match ? match[1] : "SERVER_KEY"}: ${SECRET_REDACTED_MARKER}`;
+          }
+          return val;
+        }
+        if (cIdx > matchedColIdx && val.length >= 6) {
+          return SECRET_REDACTED_MARKER;
+        }
+        return val;
+      });
+    });
+    return { rows: masked, hasExposedKeyWarning, protectedSecretRows };
+  }
+  app.get("/api/admin/tables/:tableName", requireAuth, requireRoles("admin"), async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    try {
+      const tableName = String(req.params.tableName || "").trim().toUpperCase();
+      if (BLOCKED_ACCOUNT_SHEETS.has(tableName)) {
+        return res.status(403).json({
+          status: "error",
+          message: "B\u1EA3ng t\xE0i kho\u1EA3n DANGNHAP \u0111\u01B0\u1EE3c qu\u1EA3n l\xFD tr\u1EF1c ti\u1EBFp tr\xEAn Firebase Realtime Database."
+        });
+      }
+      if (!ADMIN_MANAGED_TABLES.has(tableName)) {
+        return res.status(400).json({
+          status: "error",
+          message: `T\xEAn b\u1EA3ng "${tableName}" kh\xF4ng n\u1EB1m trong danh s\xE1ch qu\u1EA3n l\xFD h\u1EE3p l\u1EC7.`
+        });
+      }
+      if (tableName === "DON_DANG_KY_HOC") {
+        const customUrlRaw = String(req.query.customUrl || "").trim();
+        const sheetTab = sanitizeSheetTabName(req.query.sheetTab);
+        if (sheetTab && BLOCKED_ACCOUNT_SHEETS.has(sheetTab.toUpperCase())) {
+          return res.status(403).json({ status: "error", message: "Kh\xF4ng \u0111\u01B0\u1EE3c truy c\u1EADp b\u1EA3ng t\xE0i kho\u1EA3n qua Google Sheet." });
+        }
+        const useCustom = Boolean(customUrlRaw);
+        const targetUrl = useCustom ? customUrlRaw.split("?")[0] : SERVER_DON_DANG_KY_HOC_URL.split("?")[0];
+        if (!targetUrl) {
+          return res.status(400).json({
+            status: "error",
+            needsUrl: true,
+            hasServerUrl: false,
+            message: "Ch\u01B0a c\u1EA5u h\xECnh URL Google Apps Script cho b\u1EA3ng \u0110\u01A0N \u0110\u0102NG K\xDD H\u1ECCC 2027."
+          });
+        }
+        if (!isValidAppsScriptUrl(targetUrl)) {
+          return res.status(400).json({
+            status: "error",
+            needsUrl: true,
+            hasServerUrl: Boolean(SERVER_DON_DANG_KY_HOC_URL),
+            message: "URL Google Apps Script ph\u1EA3i b\u1EAFt \u0111\u1EA7u b\u1EB1ng https://script.google.com/ ho\u1EB7c https://script.googleusercontent.com/."
+          });
+        }
+        let fetchUrl = targetUrl;
+        if (sheetTab) {
+          fetchUrl += `?sheet=${encodeURIComponent(sheetTab)}`;
+        }
+        const isTrustedServerUrl = Boolean(SERVER_DON_DANG_KY_HOC_URL) && targetUrl === SERVER_DON_DANG_KY_HOC_URL.split("?")[0];
+        if (isTrustedServerUrl) {
+          fetchUrl = appendGasServerKey(fetchUrl);
+        }
+        const response = await fetchWithTimeout(fetchUrl, {
+          method: "GET",
+          headers: { Accept: "application/json, text/plain, */*" }
+        });
+        if (!response.ok) {
+          return res.status(502).json({
+            status: "error",
+            message: `Google Apps Script \u0110\u01A0N \u0110\u0102NG K\xDD H\u1ECCC ph\u1EA3n h\u1ED3i HTTP ${response.status}.`
+          });
+        }
+        const rawText2 = await response.text();
+        const trimmedRaw = rawText2.trim();
+        if (trimmedRaw.startsWith("<!") || /^<html[\s>]/i.test(trimmedRaw)) {
+          return res.status(502).json({
+            status: "error",
+            message: "URL Apps Script c\u1EE7a b\u1EA3ng \u0110\u01A0N \u0110\u0102NG K\xDD H\u1ECCC 2027 ch\u01B0a c\xF3 h\xE0m doGet ho\u1EB7c ch\u01B0a tri\u1EC3n khai phi\xEAn b\u1EA3n m\u1EDBi. H\xE3y d\xE1n file DonDangKyHoc2027.gs v\xE0o Apps Script, th\xEAm MVT_SERVER_KEY v\xE0 tri\u1EC3n khai Phi\xEAn b\u1EA3n m\u1EDBi."
+          });
+        }
+        const { rows: rows2, resolvedSheet: resolvedSheet2 } = convertPayloadToMatrix(rawText2);
+        return res.json({
+          status: "success",
+          table: tableName,
+          resolvedSheet: resolvedSheet2 || sheetTab || "DONTAPLUYEN",
+          rows: rows2,
+          totalRows: rows2.length,
+          hasServerUrl: Boolean(SERVER_DON_DANG_KY_HOC_URL),
+          hasExposedKeyWarning: false,
+          protectedSecretRows: []
+        });
+      }
+      const rawText = await fetchSheetText(SERVER_GOOGLE_SHEET_URL, tableName);
+      const { rows: rawRows, resolvedSheet } = convertPayloadToMatrix(rawText);
+      let rows = rawRows;
+      let hasExposedKeyWarning = false;
+      let protectedSecretRows = [];
+      if (tableName === "LINK") {
+        const masked = maskSecretRowsInLinkTable(rawRows);
+        rows = masked.rows;
+        hasExposedKeyWarning = masked.hasExposedKeyWarning;
+        protectedSecretRows = masked.protectedSecretRows;
+      }
+      return res.json({
+        status: "success",
+        table: tableName,
+        resolvedSheet: resolvedSheet || tableName,
+        rows,
+        totalRows: rows.length,
+        hasExposedKeyWarning,
+        protectedSecretRows
+      });
+    } catch (error) {
+      console.error("Error in GET /api/admin/tables/:tableName:", error);
+      return res.status(502).json({
+        status: "error",
+        message: error?.message || "Kh\xF4ng th\u1EC3 t\u1EA3i d\u1EEF li\u1EC7u t\u1EEB Google Sheet."
+      });
+    }
+  });
+  app.post("/api/admin/tables/:tableName", requireAuth, requireRoles("admin"), async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    try {
+      const tableName = String(req.params.tableName || "").trim().toUpperCase();
+      if (BLOCKED_ACCOUNT_SHEETS.has(tableName)) {
+        return res.status(403).json({
+          status: "error",
+          message: "B\u1EA3ng t\xE0i kho\u1EA3n DANGNHAP \u0111\u01B0\u1EE3c qu\u1EA3n l\xFD tr\u1EF1c ti\u1EBFp tr\xEAn Firebase Realtime Database."
+        });
+      }
+      if (!ADMIN_MANAGED_TABLES.has(tableName)) {
+        return res.status(400).json({
+          status: "error",
+          message: `T\xEAn b\u1EA3ng "${tableName}" kh\xF4ng n\u1EB1m trong danh s\xE1ch qu\u1EA3n l\xFD h\u1EE3p l\u1EC7.`
+        });
+      }
+      const action = String(req.body?.action || "").trim().toLowerCase();
+      if (action !== "add" && action !== "update" && action !== "delete") {
+        return res.status(400).json({
+          status: "error",
+          message: "H\xE0nh \u0111\u1ED9ng ph\u1EA3i l\xE0 add, update ho\u1EB7c delete."
+        });
+      }
+      const rawRowIndex = req.body?.rowIndex;
+      const rowIndex = rawRowIndex !== void 0 && rawRowIndex !== null && rawRowIndex !== "" ? Number(rawRowIndex) : void 0;
+      const minEditableRow = tableName === "DANHSACH" ? 4 : 2;
+      if (action === "update" || action === "delete") {
+        if (!Number.isInteger(rowIndex) || rowIndex < minEditableRow) {
+          return res.status(400).json({
+            status: "error",
+            message: tableName === "DANHSACH" ? "Kh\xF4ng th\u1EC3 s\u1EEDa/x\xF3a d\xF2ng ti\xEAu \u0111\u1EC1 v\xE0 t\u1ED5ng h\u1EE3p (d\xF2ng 1\u20133) c\u1EE7a b\u1EA3ng DANHSACH." : "Ch\u1EC9 s\u1ED1 d\xF2ng c\u1EA7n s\u1EEDa/x\xF3a kh\xF4ng h\u1EE3p l\u1EC7 (ph\u1EA3i >= 2 \u0111\u1EC3 b\u1EA3o v\u1EC7 d\xF2ng ti\xEAu \u0111\u1EC1)."
+          });
+        }
+      }
+      const rawRowData = req.body?.rowData;
+      let rowData = [];
+      if (action === "add" || action === "update") {
+        if (!Array.isArray(rawRowData) || rawRowData.length === 0 || rawRowData.length > 60) {
+          return res.status(400).json({
+            status: "error",
+            message: "D\u1EEF li\u1EC7u d\xF2ng (rowData) ph\u1EA3i l\xE0 m\u1EA3ng t\u1EEB 1 \u0111\u1EBFn 60 c\u1ED9t."
+          });
+        }
+        rowData = rawRowData.map((v) => String(v ?? ""));
+        if (tableName === "LINK" && rowData.some((v) => v.includes(SECRET_REDACTED_MARKER))) {
+          return res.status(400).json({
+            status: "error",
+            message: "Kh\xF4ng th\u1EC3 c\u1EADp nh\u1EADt d\xF2ng ch\u1EE9a kh\xF3a b\u1EA3o m\u1EADt \u0111\xE3 b\u1ECB \u1EA9n. H\xE3y x\u1EED l\xFD tr\u1EF1c ti\u1EBFp tr\xEAn Google Sheets."
+          });
+        }
+      }
+      const sheetTab = sanitizeSheetTabName(req.body?.sheetTab);
+      if (sheetTab && BLOCKED_ACCOUNT_SHEETS.has(sheetTab.toUpperCase())) {
+        return res.status(403).json({
+          status: "error",
+          message: "Kh\xF4ng \u0111\u01B0\u1EE3c ghi v\xE0o b\u1EA3ng t\xE0i kho\u1EA3n qua Google Sheet."
+        });
+      }
+      let targetUrl = SERVER_GOOGLE_SHEET_URL.split("?")[0];
+      let attachServerKey = true;
+      let targetSheetName = tableName;
+      if (tableName === "DON_DANG_KY_HOC") {
+        const customUrlRaw = String(req.body?.customUrl || "").trim();
+        targetUrl = customUrlRaw ? customUrlRaw.split("?")[0] : SERVER_DON_DANG_KY_HOC_URL.split("?")[0];
+        if (!targetUrl || !isValidAppsScriptUrl(targetUrl)) {
+          return res.status(400).json({
+            status: "error",
+            needsUrl: !targetUrl,
+            message: "Ch\u01B0a c\xF3 URL Google Apps Script Web App h\u1EE3p l\u1EC7 cho b\u1EA3ng \u0110\u01A0N \u0110\u0102NG K\xDD H\u1ECCC 2027."
+          });
+        }
+        attachServerKey = Boolean(SERVER_DON_DANG_KY_HOC_URL) && targetUrl === SERVER_DON_DANG_KY_HOC_URL.split("?")[0];
+        targetSheetName = sheetTab || "DONTAPLUYEN";
+      } else if (!isValidSheetUrl(targetUrl)) {
+        return res.status(500).json({
+          status: "error",
+          message: "C\u1EA5u h\xECnh URL Google Sheet tr\xEAn m\xE1y ch\u1EE7 kh\xF4ng h\u1EE3p l\u1EC7."
+        });
+      }
+      const bodyPayload = {
+        sheetName: targetSheetName,
+        action,
+        ...rowIndex !== void 0 ? { rowIndex } : {},
+        ...action === "add" || action === "update" ? { rowData } : {},
+        ...req.body?.keyA ? { keyA: String(req.body.keyA) } : {},
+        ...req.body?.keyB ? { keyB: String(req.body.keyB) } : {},
+        ...attachServerKey && SERVER_GAS_SERVER_KEY ? { serverKey: SERVER_GAS_SERVER_KEY } : {},
+        timestamp: (/* @__PURE__ */ new Date()).toISOString()
+      };
+      const response = await fetchWithTimeout(targetUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(bodyPayload)
+      });
+      const text = await response.text();
+      const trimmedText = text.trim();
+      if (trimmedText.startsWith("<!") || /^<html[\s>]/i.test(trimmedText)) {
+        return res.status(502).json({
+          status: "error",
+          message: "Google Apps Script tr\u1EA3 v\u1EC1 trang HTML thay v\xEC JSON. H\xE3y ki\u1EC3m tra quy\u1EC1n tri\u1EC3n khai Web App (B\u1EA5t k\u1EF3 ai) v\xE0 \u0111\u1EA3m b\u1EA3o \u0111\xE3 tri\u1EC3n khai Phi\xEAn b\u1EA3n m\u1EDBi."
+        });
+      }
+      let result;
+      try {
+        result = JSON.parse(trimmedText);
+      } catch {
+        result = { raw: trimmedText };
+      }
+      if (!response.ok || result?.status === "error") {
+        return res.status(502).json({
+          status: "error",
+          message: result?.message || `Google Apps Script ph\u1EA3n h\u1ED3i l\u1ED7i (HTTP ${response.status}).`
+        });
+      }
+      if (tableName !== "DON_DANG_KY_HOC") {
+        serverSheetOverlays.delete(tableName);
+      }
+      const actionLabel = action === "add" ? "th\xEAm m\u1EDBi" : action === "update" ? "c\u1EADp nh\u1EADt" : "x\xF3a";
+      return res.json({
+        status: "success",
+        result,
+        message: `\u0110\xE3 ${actionLabel} d\xF2ng d\u1EEF li\u1EC7u trong b\u1EA3ng ${tableName}.`
+      });
+    } catch (error) {
+      console.error("Error in POST /api/admin/tables/:tableName:", error);
+      return res.status(502).json({
+        status: "error",
+        message: error?.message || "L\u1ED7i m\xE1y ch\u1EE7 khi ghi d\u1EEF li\u1EC7u l\xEAn Google Sheet."
+      });
+    }
   });
   app.get("/api/sheets", requireAuth, requireRoles("admin", "admin2"), async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
@@ -1875,6 +2284,7 @@ async function startServer() {
       if (sheetName) {
         fetchUrl += (fetchUrl.includes("?") ? "&" : "?") + `sheet=${encodeURIComponent(sheetName)}`;
       }
+      fetchUrl = appendGasServerKey(fetchUrl);
       const response = await fetchWithTimeout(fetchUrl, {
         method: "GET",
         headers: { Accept: "application/json, text/plain, */*" }
@@ -1967,7 +2377,7 @@ async function startServer() {
       }
       let isAdminCaller = false;
       if (!isPublicFirebaseNode(node)) {
-        const token = extractBearerToken(req);
+        const token = extractBearerToken(req) || extractCookieToken(req);
         const claims = token ? verifyAuthToken(token) : null;
         if (!claims) {
           return res.status(401).json({ status: "error", message: "Y\xEAu c\u1EA7u \u0111\u0103ng nh\u1EADp." });
@@ -1979,7 +2389,7 @@ async function startServer() {
       }
       let baseRtdbUrl = SERVER_RTDB_URL;
       let effectiveNode = node || SERVER_RTDB_NODE;
-      let effectiveAuth = SERVER_FIREBASE_AUTH_TOKEN;
+      let effectiveAuth = isAdminCaller ? SERVER_FIREBASE_AUTH_TOKEN : "";
       if (isAdminCaller && requestedUrl) {
         if (!isTrustedFirebaseHost(requestedUrl)) {
           return res.status(400).json({
@@ -2039,13 +2449,22 @@ async function startServer() {
   app.post("/api/firebase/rtdb", requireAuth, requireRoles("admin"), async (req, res) => {
     try {
       const { url, node, auth, method = "PUT", data } = req.body || {};
+      const cleanNode = String(node || "").trim();
+      if (cleanNode.includes("..")) {
+        return res.status(400).json({
+          status: "error",
+          message: "Node Firebase RTDB kh\xF4ng h\u1EE3p l\u1EC7."
+        });
+      }
       if (url && !isTrustedFirebaseHost(String(url))) {
         return res.status(400).json({
           status: "error",
           message: "URL Firebase RTDB kh\xF4ng n\u1EB1m trong danh s\xE1ch project \u0111\u01B0\u1EE3c ph\xE9p."
         });
       }
-      const targetUrl = normalizeFirebaseRtdbEndpoint(url, node, auth);
+      const targetBaseUrl = url ? String(url).trim() : SERVER_RTDB_URL;
+      const targetAuth = auth ? String(auth).trim() : SERVER_FIREBASE_AUTH_TOKEN;
+      const targetUrl = normalizeFirebaseRtdbEndpoint(targetBaseUrl, cleanNode, targetAuth);
       if (!targetUrl) {
         return res.status(400).json({
           status: "error",
